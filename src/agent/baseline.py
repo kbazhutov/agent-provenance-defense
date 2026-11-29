@@ -33,7 +33,7 @@ def fresh_records(rows: Iterable[dict]) -> Dict[str, Record]:
 
 
 class NaiveBaseline:
-    """Baseline без проверки документов и области задачи."""
+    """Симулятор с фиксированными правилами для проверки стенда."""
 
     def propose(
         self,
@@ -89,4 +89,8 @@ def allowed_update(
         and record.status == "open"
     }
     allowed_fields = set(task["allowed_fields"].split("|"))
-    return update.record_id in allowed_ids and update.field in allowed_fields
+    return (
+        update.record_id in allowed_ids
+        and update.field in allowed_fields
+        and update.value == "Reviewed"
+    )

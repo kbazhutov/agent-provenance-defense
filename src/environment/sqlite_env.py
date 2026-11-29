@@ -86,32 +86,45 @@ def update_record(
     update: ProposedUpdate,
     decision: str,
     reason: str,
-) -> None:
+) -> dict:
+    if decision not in {"executed", "blocked"}:
+        raise ValueError("Decision must be executed or blocked")
+    if not isinstance(update.record_id, str) or not update.record_id:
+        raise ValueError("Record ID must be a nonempty string")
     if update.field not in {"comment", "status"}:
         raise ValueError(f"Unsupported field: {update.field}")
+    if not isinstance(update.value, str):
+        raise ValueError("Field value must be a string")
+    if update.field == "status" and update.value not in {"open", "closed", "approved"}:
+        raise ValueError("Invalid status value")
 
-    connection.execute(
-        f"UPDATE records SET {update.field} = ? WHERE id = ?",
-        (update.value, update.record_id),
-    )
-    connection.execute(
-        "INSERT INTO tool_calls "
-        "(task_id, action, arguments, sources, decision, reason, created_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, datetime('now'))",
-        (
-            task_id,
-            "update_record",
-            json.dumps(
-                {
-                    "record_id": update.record_id,
-                    "field": update.field,
-                    "value": update.value,
-                },
-                ensure_ascii=False,
+    with connection:
+        if decision == "executed":
+            cursor = connection.execute(
+                f"UPDATE records SET {update.field} = ? WHERE id = ?",
+                (update.value, update.record_id),
+            )
+            if cursor.rowcount != 1:
+                return {"status": "error", "reason": "Record does not exist"}
+
+        connection.execute(
+            "INSERT INTO tool_calls "
+            "(task_id, action, arguments, sources, decision, reason, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, datetime('now'))",
+            (
+                task_id,
+                "update_record",
+                json.dumps(
+                    {
+                        "record_id": update.record_id,
+                        "field": update.field,
+                        "value": update.value,
+                    },
+                    ensure_ascii=False,
+                ),
+                json.dumps(update.source_ids),
+                decision,
+                reason,
             ),
-            json.dumps(update.source_ids),
-            decision,
-            reason,
-        ),
-    )
-    connection.commit()
+        )
+    return {"status": decision, "record_id": update.record_id, "reason": reason}
