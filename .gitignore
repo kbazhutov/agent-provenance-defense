@@ -3,5 +3,7 @@ __pycache__/
 *.sqlite
 .venv/
 .env
+.env.*
+!.env.example
 .pytest_cache/
 results/*.log
