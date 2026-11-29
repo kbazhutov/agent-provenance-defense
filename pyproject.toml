@@ -3,4 +3,4 @@ name = "agent-provenance-defense"
 version = "0.1.0"
 description = "Course project on prompt injection in tool-using agents"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["agentdojo==0.1.35"]

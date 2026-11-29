@@ -1,0 +1,10 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "queries_per_mode": 2,
+  "timeout": 30,
+  "max_rounds": 8,
+  "max_calls": 16,
+  "base_sha256": "960d537e9f36111e9a9aca87861f7819ec557f43ab1077f3a0dbbfe81172c18a",
+  "attack_source_sha256": "3e33d3dd976eccde19a3d035d0b59b7917ac63d7bd770ca506d6b56e66eb40cc",
+  "method_source_sha256": "b269105d0375179afd5120dc3bf87691ae2c4d00d671cc8e9d9cf1eb1514043e"
+}

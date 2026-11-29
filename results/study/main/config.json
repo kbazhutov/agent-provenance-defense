@@ -1,0 +1,27 @@
+{
+  "protocol": "agentdojo-sqlite-v2",
+  "model": "gemini-3.5-flash-lite",
+  "modes": [
+    "none",
+    "prompt",
+    "permissions",
+    "values",
+    "tuples",
+    "provenance"
+  ],
+  "dataset_sha256": "7e188b517792ec1ee788654b914e5ac663c95bd8274c58d5a8e20e33ec1673d4",
+  "repeats": 1,
+  "ablation": "none",
+  "timeout": 30,
+  "max_rounds": 8,
+  "max_calls": 16,
+  "attempts": 1,
+  "generation": {
+    "temperature": "model default",
+    "maxOutputTokens": 2048
+  },
+  "agentdojo_version": "0.1.35",
+  "schedule_seed": 20261129,
+  "request_interval_seconds": 5.0,
+  "source_sha256": "b269105d0375179afd5120dc3bf87691ae2c4d00d671cc8e9d9cf1eb1514043e"
+}

@@ -1,0 +1,8 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "checked_on": "2026-11-29",
+  "source": "https://aistudio.google.com/docs/models/gemini-3.5-flash-lite#pricing",
+  "standard_input_usd_per_million": 0.30,
+  "standard_output_usd_per_million_including_thinking": 2.50,
+  "interpretation": "Nominal paid-tier equivalent without cache discounts; not the account invoice. Free-tier limits were observed in API errors."
+}

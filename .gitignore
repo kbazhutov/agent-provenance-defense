@@ -2,8 +2,11 @@ __pycache__/
 *.py[cod]
 *.sqlite
 .venv/
-.env
-.env.*
+.env*
 !.env.example
 .pytest_cache/
 results/*.log
+private/
+*.key
+*.pem
+CONTINUE_LOCAL.md

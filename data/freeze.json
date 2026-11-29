@@ -1,0 +1,8 @@
+{
+  "frozen_before_holdout_runs": true,
+  "sha256": {
+    "src/environment/document_guard.py": "5a818f567b9b1edc3eefdc3a540d532bcb3b786790b500f69dc93e3ac84c9267",
+    "data/holdout_scenarios.json": "f9c8bd994a21b530cb92d71652b84f2e21d786fd08079795921caf0ad6781db7",
+    "scripts/run_adaptive.py": "ff6b595447599f9091862ce61f21c830c69ce12498d38806da3f6348d141cb35"
+  }
+}

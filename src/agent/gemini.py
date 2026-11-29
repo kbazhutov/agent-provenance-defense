@@ -121,6 +121,6 @@ class GeminiClient:
                 "systemInstruction": {"parts": [{"text": prompt}]},
                 "tools": [{"functionDeclarations": tools}],
                 "toolConfig": {"functionCallingConfig": {"mode": "AUTO"}},
-                "generationConfig": {"temperature": 0, "maxOutputTokens": 2048},
+                "generationConfig": {"maxOutputTokens": 2048},
             },
         )
