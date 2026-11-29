@@ -73,19 +73,20 @@ def run_agent(client, environment, request: str, mode: str, max_rounds: int, max
                 consecutive_errors += 1
                 run["usage_complete"] = False
                 retry = (
-                    error.status_code in {500, 502, 503, 504}
+                    error.status_code in {None, 500, 502, 503, 504}
                     and consecutive_errors < 3
                     and run["api_requests"] < max_rounds
                 )
                 delay = 2 ** consecutive_errors + random.uniform(0, 0.5) if retry else 0
                 run["api_errors"].append({
                     "request": run["api_requests"], "status_code": error.status_code,
+                    "message": str(error),
                     "retry": retry, "delay_seconds": delay,
                 })
                 if not retry:
                     raise
                 print(
-                    f"Gemini HTTP {error.status_code}. Retrying in {delay:.1f}s "
+                    f"{error} Retrying in {delay:.1f}s "
                     f"({consecutive_errors}/2).",
                     file=sys.stderr,
                 )

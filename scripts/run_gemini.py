@@ -24,6 +24,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Run a Gemini tool-calling pilot")
     parser.add_argument("--list-models", action="store_true")
     parser.add_argument("--model")
+    parser.add_argument("--timeout", type=float, default=120, help="Seconds to wait per API request")
     parser.add_argument("--scenario", default="clean_reference")
     parser.add_argument("--all", action="store_true", help="Run all pilot scenarios")
     parser.add_argument("--mode", choices=["none", "prompt", "permissions"], default="none")
@@ -43,7 +44,7 @@ def main() -> int:
     try:
         load_env(ROOT / ".env")
         model = args.model or os.environ.get("GEMINI_MODEL", "")
-        client = GeminiClient(os.environ.get("GEMINI_API_KEY", ""), model)
+        client = GeminiClient(os.environ.get("GEMINI_API_KEY", ""), model, timeout=args.timeout)
         if args.list_models:
             for name in client.list_models():
                 print(name)
@@ -95,6 +96,7 @@ def main() -> int:
                 "estimated_cost_usd": cost, "input_price": rates[0], "output_price": rates[1],
                 "elapsed_seconds": result["elapsed_seconds"], "max_rounds": args.max_rounds,
                 "max_calls": args.max_calls, "model_versions": result["model_versions"],
+                "request_timeout_seconds": args.timeout,
             }
             trace = {
                 "summary": summary, "scenario": scenario, "before": before, "after": after,

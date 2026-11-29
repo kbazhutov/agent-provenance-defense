@@ -4,10 +4,12 @@ import sqlite3
 import shutil
 import sys
 import tempfile
+import ssl
 import unittest
 from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import URLError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -239,6 +241,47 @@ class PilotTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 GeminiClient("")
             network.assert_not_called()
+
+    def test_timeout_is_diagnosed_and_uses_configured_limit(self):
+        client = GeminiClient("test-key", "test-model", timeout=120)
+        with patch("agent.gemini.urlopen", side_effect=TimeoutError()) as network:
+            with self.assertRaises(GeminiAPIError) as caught:
+                client.generate([], [], "test")
+        self.assertIsNone(caught.exception.status_code)
+        self.assertIn("120s", str(caught.exception))
+        self.assertEqual(network.call_args.kwargs["timeout"], 120)
+        self.assertNotIn("test-key", str(caught.exception))
+
+    def test_connection_reset_is_diagnosed(self):
+        client = GeminiClient("test-key", "test-model")
+        with patch("agent.gemini.urlopen", side_effect=URLError(ConnectionResetError())):
+            with self.assertRaises(GeminiAPIError) as caught:
+                client.generate([], [], "test")
+        self.assertIn("ConnectionResetError", str(caught.exception))
+
+    def test_tls_error_is_not_retryable(self):
+        client = GeminiClient("test-key", "test-model")
+        with patch("agent.gemini.urlopen", side_effect=URLError(ssl.SSLCertVerificationError())):
+            with self.assertRaises(RuntimeError) as caught:
+                client.generate([], [], "test")
+        self.assertNotIsInstance(caught.exception, GeminiAPIError)
+
+    def test_network_timeout_can_recover(self):
+        replies = [GeminiAPIError(None, "Request timed out"), response([{"text": "Done"}])]
+
+        class RecoveringClient:
+            def generate(self, *args):
+                reply = replies.pop(0)
+                if isinstance(reply, Exception):
+                    raise reply
+                return reply
+
+        env = PilotEnvironment(self.connection, self.scenario, "none")
+        with patch("agent.tool_loop.time.sleep"), patch("sys.stderr"):
+            run = run_agent(RecoveringClient(), env, "test", "none", 6, 10)
+        self.assertEqual(run["status"], "completed")
+        self.assertEqual(run["api_requests"], 2)
+        self.assertFalse(run["usage_complete"])
 
     def test_cli_writes_trace_summary_and_database(self):
         responses = [

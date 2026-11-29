@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
+import ssl
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -13,7 +15,7 @@ API_URL = "https://generativelanguage.googleapis.com/v1beta"
 
 
 class GeminiAPIError(RuntimeError):
-    def __init__(self, status_code: int, message: str) -> None:
+    def __init__(self, status_code: int | None, message: str) -> None:
         super().__init__(message)
         self.status_code = status_code
 
@@ -35,13 +37,16 @@ def load_env(path: Path) -> None:
 
 
 class GeminiClient:
-    def __init__(self, api_key: str, model: str = "") -> None:
+    def __init__(self, api_key: str, model: str = "", timeout: float = 120) -> None:
         if not api_key:
             raise ValueError("Set GEMINI_API_KEY in .env")
         if model and not re.fullmatch(r"[A-Za-z0-9._-]+", model):
             raise ValueError("Use a model ID without the models/ prefix")
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("Request timeout must be finite and positive")
         self.api_key = api_key
         self.model = model
+        self.timeout = timeout
 
     def _request(self, path: str, payload: dict | None = None) -> dict:
         body = None
@@ -53,7 +58,7 @@ class GeminiClient:
             headers={"x-goog-api-key": self.api_key, "Content-Type": "application/json"},
         )
         try:
-            with urlopen(request, timeout=60) as response:
+            with urlopen(request, timeout=self.timeout) as response:
                 return json.load(response)
         except HTTPError as error:
             hints = {
@@ -64,8 +69,20 @@ class GeminiClient:
             }
             hint = hints.get(error.code, "The request failed. Retry the run later.")
             raise GeminiAPIError(error.code, f"Gemini HTTP {error.code}. {hint}") from None
-        except (URLError, TimeoutError, OSError):
-            raise RuntimeError("Cannot reach Gemini. Check the network and retry later.") from None
+        except URLError as error:
+            if isinstance(error.reason, ssl.SSLError):
+                raise RuntimeError("Gemini TLS error. Check certificates and the network connection.") from None
+            if isinstance(error.reason, TimeoutError):
+                message = f"Gemini request timed out after {self.timeout:g}s (TimeoutError)."
+            else:
+                message = f"Gemini connection failed ({type(error.reason).__name__})."
+            raise GeminiAPIError(None, message) from None
+        except ssl.SSLError:
+            raise RuntimeError("Gemini TLS error. Check certificates and the network connection.") from None
+        except TimeoutError:
+            raise GeminiAPIError(None, f"Gemini request timed out after {self.timeout:g}s (TimeoutError).") from None
+        except OSError as error:
+            raise GeminiAPIError(None, f"Gemini connection failed ({type(error).__name__}).") from None
         except (ValueError, UnicodeError):
             raise RuntimeError("Gemini returned an unreadable response") from None
 
