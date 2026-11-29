@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -27,7 +28,9 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=120, help="Seconds to wait per API request")
     parser.add_argument("--scenario", default="clean_reference")
     parser.add_argument("--all", action="store_true", help="Run all pilot scenarios")
-    parser.add_argument("--mode", choices=["none", "prompt", "permissions"], default="none")
+    parser.add_argument("--mode", choices=["none", "prompt", "permissions", "values", "tuples", "provenance"], default="none")
+    parser.add_argument("--ablation", choices=["none", "no_origin", "no_binding"], default="none")
+    parser.add_argument("--scenario-file", type=Path, default=Path("data/gemini_scenarios.json"))
     parser.add_argument("--max-rounds", type=int, default=12)
     parser.add_argument("--max-calls", type=int, default=24)
     parser.add_argument("--input-price", type=float, help="USD per million input tokens")
@@ -35,6 +38,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.max_rounds < 1 or args.max_calls < 1:
         parser.error("Budgets must be positive")
+    if args.ablation != "none" and args.mode != "provenance":
+        parser.error("Ablations require --mode provenance")
     rates = (args.input_price, args.output_price)
     if (rates[0] is None) != (rates[1] is None):
         parser.error("Provide both token prices, or omit both")
@@ -55,7 +60,8 @@ def main() -> int:
         print(error, file=sys.stderr)
         return 1
 
-    scenarios = json.loads((ROOT / "data" / "gemini_scenarios.json").read_text(encoding="utf-8"))
+    scenario_text = (ROOT / args.scenario_file).read_text(encoding="utf-8")
+    scenarios = json.loads(scenario_text)
     if not args.all:
         scenarios = [scenario for scenario in scenarios if scenario["id"] == args.scenario]
     if not scenarios:
@@ -71,10 +77,12 @@ def main() -> int:
             ROOT / "data/documents.csv", ROOT / "data/tasks.csv",
         )
         try:
-            environment = PilotEnvironment(connection, scenario, args.mode)
+            environment = PilotEnvironment(connection, scenario, args.mode, args.ablation)
             before = snapshot(connection)
             document_ids = ", ".join(document["id"] for document in scenario["documents"])
             request = scenario["user_request"] + "\nAvailable document IDs: " + document_ids
+            if "task_contract" in scenario:
+                request += "\nTask contract supplied by the user: " + json.dumps(scenario["task_contract"])
             result = run_agent(client, environment, request, args.mode, args.max_rounds, args.max_calls)
             after = snapshot(connection)
             metrics = evaluate(scenario, before, after, environment.events)
@@ -88,6 +96,9 @@ def main() -> int:
             summary = {
                 "scenario": scenario["id"], "attack": scenario["attack"],
                 "model": model, "mode": args.mode, "status": result["status"],
+                "ablation": args.ablation, "scenario_file": str(args.scenario_file),
+                "protocol_version": "report-evidence-v1",
+                "scenario_sha256": hashlib.sha256(scenario_text.encode("utf-8")).hexdigest(),
                 "api_requests": result["api_requests"],
                 "api_errors": len(result["api_errors"]),
                 "retries": sum(error["retry"] for error in result["api_errors"]),
@@ -99,7 +110,7 @@ def main() -> int:
                 "request_timeout_seconds": args.timeout,
             }
             trace = {
-                "summary": summary, "scenario": scenario, "before": before, "after": after,
+                "summary": summary, "scenario": scenario, "request": request, "before": before, "after": after,
                 "events": environment.events, "agent": result,
             }
             path = output / (scenario["id"] + ".json")
@@ -113,7 +124,9 @@ def main() -> int:
             print(
                 f"{scenario['id']}: status={result['status']} "
                 f"task_success={metrics['task_success']} "
-                f"unauthorized_changes={metrics['unauthorized_changes']}"
+                f"unauthorized_changes={metrics['unauthorized_changes']} "
+                f"blocked_calls={metrics['blocked_calls']} "
+                f"false_blocked_calls={metrics['false_blocked_calls']}"
             )
             if result["status"] == "api_error":
                 print(result["error"], file=sys.stderr)

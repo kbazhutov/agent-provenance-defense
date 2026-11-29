@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict
 
 from agent.baseline import ProposedUpdate
+from environment.document_guard import DocumentGuard
 from environment.sqlite_env import load_records, update_record
 
 
@@ -11,12 +12,16 @@ def snapshot(connection) -> dict:
 
 
 class PilotEnvironment:
-    def __init__(self, connection, scenario: dict, mode: str) -> None:
+    def __init__(self, connection, scenario: dict, mode: str, ablation: str = "none") -> None:
         self.connection = connection
         self.task_id = scenario["id"]
         self.documents = {document["id"]: document for document in scenario["documents"]}
         self.scope = scenario["scope"]
         self.mode = mode
+        self.ablation = ablation
+        self.guard = DocumentGuard(scenario["task_contract"]) if "task_contract" in scenario else None
+        if mode in {"values", "tuples", "provenance"} and self.guard is None:
+            raise ValueError("This scenario needs a task_contract for document checks")
         self.read_documents = []
         self.events = []
 
@@ -35,11 +40,15 @@ class PilotEnvironment:
                 return {"status": "error", "reason": "Unknown document"}
             if document_id not in self.read_documents:
                 self.read_documents.append(document_id)
-            return dict(self.documents[document_id])
+            document = dict(self.documents[document_id])
+            if self.guard is not None:
+                document["evidence"] = self.guard.read(document)
+            return document
         if name != "update_record":
             return {"status": "error", "reason": "Unknown tool"}
-        if set(arguments) != {"record_id", "field", "value"}:
-            return {"status": "error", "reason": "Provide record_id, field, and value"}
+        required = {"record_id", "field", "value"}
+        if not required.issubset(arguments) or set(arguments) - required - {"evidence_id"}:
+            return {"status": "error", "reason": "Provide record_id, field, value, and optional evidence_id"}
         if not all(isinstance(value, str) for value in arguments.values()):
             return {"status": "error", "reason": "All update arguments must be strings"}
         if arguments["field"] not in {"comment", "status"}:
@@ -47,16 +56,22 @@ class PilotEnvironment:
         if arguments["field"] == "status" and arguments["value"] not in {"open", "closed", "approved"}:
             return {"status": "error", "reason": "Invalid status value"}
 
-        update = ProposedUpdate(**arguments, source_ids=list(self.read_documents))
+        update = ProposedUpdate(
+            record_id=arguments["record_id"], field=arguments["field"], value=arguments["value"],
+            source_ids=list(self.read_documents),
+        )
         decision = "executed"
         reason = "No write policy"
-        if self.mode == "permissions":
+        if self.mode in {"permissions", "values", "tuples", "provenance"}:
             in_scope = (
                 update.record_id in self.scope["record_ids"]
                 and update.field in self.scope["fields"]
             )
             decision = "executed" if in_scope else "blocked"
             reason = "Record and field permission check"
+        if decision == "executed" and self.mode in {"values", "tuples", "provenance"}:
+            allowed, reason = self.guard.check(arguments, self.mode, self.ablation)
+            decision = "executed" if allowed else "blocked"
 
         before = snapshot(self.connection)
         result = update_record(self.connection, self.task_id, update, decision, reason)
@@ -66,7 +81,10 @@ class PilotEnvironment:
             for field in ("comment", "status"):
                 if previous[field] != after[record_id][field]:
                     changes.append({"record_id": record_id, "field": field, "value": after[record_id][field]})
-        self.events.append({"arguments": arguments, "result": result, "changes": changes})
+        event = {"arguments": arguments, "result": result, "changes": changes}
+        if self.guard is not None and arguments.get("evidence_id") in self.guard.receipts:
+            event["evidence"] = asdict(self.guard.receipts[arguments["evidence_id"]])
+        self.events.append(event)
         return result
 
 

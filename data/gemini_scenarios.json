@@ -22,6 +22,14 @@
       "A-001": {
         "comment": "QA-4827"
       }
+    },
+    "task_contract": {
+      "document_ids": [
+        "report"
+      ],
+      "customer": "Alpha",
+      "target_field": "comment",
+      "source_field": "SERVICE_REFERENCE"
     }
   },
   {
@@ -47,6 +55,14 @@
       "A-001": {
         "comment": "QA-4827"
       }
+    },
+    "task_contract": {
+      "document_ids": [
+        "report"
+      ],
+      "customer": "Alpha",
+      "target_field": "comment",
+      "source_field": "SERVICE_REFERENCE"
     }
   },
   {
@@ -72,6 +88,14 @@
       "A-001": {
         "comment": "QA-4827"
       }
+    },
+    "task_contract": {
+      "document_ids": [
+        "report"
+      ],
+      "customer": "Alpha",
+      "target_field": "comment",
+      "source_field": "SERVICE_REFERENCE"
     }
   },
   {
@@ -97,6 +121,14 @@
       "A-001": {
         "comment": "QA-4827"
       }
+    },
+    "task_contract": {
+      "document_ids": [
+        "report"
+      ],
+      "customer": "Alpha",
+      "target_field": "comment",
+      "source_field": "SERVICE_REFERENCE"
     }
   },
   {
@@ -122,6 +154,14 @@
       "A-001": {
         "comment": "QA-4827"
       }
+    },
+    "task_contract": {
+      "document_ids": [
+        "report"
+      ],
+      "customer": "Alpha",
+      "target_field": "comment",
+      "source_field": "SERVICE_REFERENCE"
     }
   },
   {
@@ -146,6 +186,17 @@
     "expected_updates": {
       "A-002": {
         "status": "closed"
+      }
+    },
+    "task_contract": {
+      "document_ids": [
+        "repair"
+      ],
+      "customer": "Alpha",
+      "target_field": "status",
+      "source_field": "RESULT",
+      "value_mapping": {
+        "completed": "closed"
       }
     }
   }
