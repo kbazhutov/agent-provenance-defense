@@ -68,7 +68,19 @@ class GeminiClient:
                 429: "Quota exceeded. Check limits before trying again.",
             }
             hint = hints.get(error.code, "The request failed. Retry the run later.")
-            raise GeminiAPIError(error.code, f"Gemini HTTP {error.code}. {hint}") from None
+            detail = ""
+            try:
+                body = json.loads(error.read(8192).decode("utf-8"))
+                message = body.get("error", {}).get("message", "")
+                if isinstance(message, str):
+                    detail = " ".join(message.replace(self.api_key, "[redacted]").split())
+                    detail = re.sub(r"AIza[0-9A-Za-z_-]{20,}", "[redacted]", detail)[:1000]
+            except (OSError, ValueError, UnicodeError, AttributeError):
+                pass
+            description = f"Gemini HTTP {error.code}. {hint}"
+            if detail:
+                description += " Server: " + detail
+            raise GeminiAPIError(error.code, description) from None
         except URLError as error:
             if isinstance(error.reason, ssl.SSLError):
                 raise RuntimeError("Gemini TLS error. Check certificates and the network connection.") from None
