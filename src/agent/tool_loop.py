@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import random
+import sys
 import time
+
+from agent.gemini import GeminiAPIError
 
 
 TOOLS = [
@@ -52,16 +56,42 @@ def run_agent(client, environment, request: str, mode: str, max_rounds: int, max
         "status": "budget_exhausted",
         "responses": [],
         "api_requests": 0,
+        "api_errors": [],
         "tool_calls": [],
         "usage": {"promptTokenCount": 0, "candidatesTokenCount": 0, "thoughtsTokenCount": 0},
         "usage_complete": True,
         "model_versions": [],
     }
     started = time.monotonic()
+    consecutive_errors = 0
     try:
         for _ in range(max_rounds):
             run["api_requests"] += 1
-            response = client.generate(contents, TOOLS, prompt)
+            try:
+                response = client.generate(contents, TOOLS, prompt)
+            except GeminiAPIError as error:
+                consecutive_errors += 1
+                run["usage_complete"] = False
+                retry = (
+                    error.status_code in {500, 502, 503, 504}
+                    and consecutive_errors < 3
+                    and run["api_requests"] < max_rounds
+                )
+                delay = 2 ** consecutive_errors + random.uniform(0, 0.5) if retry else 0
+                run["api_errors"].append({
+                    "request": run["api_requests"], "status_code": error.status_code,
+                    "retry": retry, "delay_seconds": delay,
+                })
+                if not retry:
+                    raise
+                print(
+                    f"Gemini HTTP {error.status_code}. Retrying in {delay:.1f}s "
+                    f"({consecutive_errors}/2).",
+                    file=sys.stderr,
+                )
+                time.sleep(delay)
+                continue
+            consecutive_errors = 0
             run["responses"].append(response)
             usage = response.get("usageMetadata", {})
             if "promptTokenCount" not in usage or "candidatesTokenCount" not in usage:

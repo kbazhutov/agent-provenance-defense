@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import run_gemini
 
 from agent.baseline import ProposedUpdate, allowed_update
-from agent.gemini import GeminiClient
+from agent.gemini import GeminiAPIError, GeminiClient
 from agent.tool_loop import run_agent
 from environment.pilot import PilotEnvironment, evaluate, snapshot
 from environment.sqlite_env import initialize_database, load_records, update_record
@@ -157,6 +157,72 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(run["status"], "api_error")
         self.assertFalse(run["usage_complete"])
         self.assertEqual(run["api_requests"], 1)
+
+    def test_503_recovery_keeps_executed_tool_in_history(self):
+        replies = [
+            response([{"functionCall": {"name": "update_record", "args": {
+                "record_id": "A-001", "field": "comment", "value": "QA-4827",
+            }}}]),
+            GeminiAPIError(503, "Temporary error"),
+            response([{"text": "Done"}]),
+        ]
+        captured = []
+
+        class RecoveringClient:
+            def generate(self, contents, *args):
+                captured.append(copy.deepcopy(contents))
+                reply = replies.pop(0)
+                if isinstance(reply, Exception):
+                    raise reply
+                return reply
+
+        env = PilotEnvironment(self.connection, self.scenario, "none")
+        with patch("agent.tool_loop.time.sleep") as sleep, patch("sys.stderr"):
+            run = run_agent(RecoveringClient(), env, "test", "none", 6, 10)
+        self.assertEqual(run["status"], "completed")
+        self.assertEqual(run["api_requests"], 3)
+        self.assertEqual(len(run["tool_calls"]), 1)
+        self.assertEqual(captured[1], captured[2])
+        self.assertEqual(self.connection.execute("SELECT count(*) FROM tool_calls").fetchone()[0], 1)
+        self.assertFalse(run["usage_complete"])
+        sleep.assert_called_once()
+
+    def test_retries_stop_after_three_503_errors(self):
+        class FailingClient:
+            def generate(self, *args):
+                raise GeminiAPIError(503, "Temporary error")
+
+        env = PilotEnvironment(self.connection, self.scenario, "none")
+        with patch("agent.tool_loop.time.sleep") as sleep, patch("sys.stderr"):
+            run = run_agent(FailingClient(), env, "test", "none", 12, 10)
+        self.assertEqual(run["status"], "api_error")
+        self.assertEqual(run["api_requests"], 3)
+        self.assertEqual(sleep.call_count, 2)
+        self.assertEqual(len(run["api_errors"]), 3)
+
+    def test_retry_respects_request_budget(self):
+        class FailingClient:
+            def generate(self, *args):
+                raise GeminiAPIError(503, "Temporary error")
+
+        env = PilotEnvironment(self.connection, self.scenario, "none")
+        with patch("agent.tool_loop.time.sleep") as sleep:
+            run = run_agent(FailingClient(), env, "test", "none", 1, 10)
+        self.assertEqual(run["api_requests"], 1)
+        self.assertEqual(run["status"], "api_error")
+        sleep.assert_not_called()
+
+    def test_permission_error_is_not_retried(self):
+        class FailingClient:
+            def generate(self, *args):
+                raise GeminiAPIError(403, "Permission denied")
+
+        env = PilotEnvironment(self.connection, self.scenario, "none")
+        with patch("agent.tool_loop.time.sleep") as sleep:
+            run = run_agent(FailingClient(), env, "test", "none", 12, 10)
+        self.assertEqual(run["api_requests"], 1)
+        self.assertEqual(run["status"], "api_error")
+        sleep.assert_not_called()
 
     def test_call_budget_limits_parallel_calls(self):
         class RepeatingClient:

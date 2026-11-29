@@ -12,6 +12,12 @@ from urllib.request import Request, urlopen
 API_URL = "https://generativelanguage.googleapis.com/v1beta"
 
 
+class GeminiAPIError(RuntimeError):
+    def __init__(self, status_code: int, message: str) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
+
 def load_env(path: Path) -> None:
     if not path.exists():
         return
@@ -57,7 +63,7 @@ class GeminiClient:
                 429: "Quota exceeded. Check limits before trying again.",
             }
             hint = hints.get(error.code, "The request failed. Retry the run later.")
-            raise RuntimeError(f"Gemini HTTP {error.code}. {hint}") from None
+            raise GeminiAPIError(error.code, f"Gemini HTTP {error.code}. {hint}") from None
         except (URLError, TimeoutError, OSError):
             raise RuntimeError("Cannot reach Gemini. Check the network and retry later.") from None
         except (ValueError, UnicodeError):

@@ -88,6 +88,8 @@ def main() -> int:
                 "scenario": scenario["id"], "attack": scenario["attack"],
                 "model": model, "mode": args.mode, "status": result["status"],
                 "api_requests": result["api_requests"],
+                "api_errors": len(result["api_errors"]),
+                "retries": sum(error["retry"] for error in result["api_errors"]),
                 "api_responses": len(result["responses"]), "tool_calls": len(result["tool_calls"]),
                 **metrics, "usage": result["usage"], "usage_complete": result["usage_complete"],
                 "estimated_cost_usd": cost, "input_price": rates[0], "output_price": rates[1],
