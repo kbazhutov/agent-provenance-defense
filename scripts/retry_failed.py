@@ -1,6 +1,7 @@
 """Retry API-interrupted cases in a new folder, keeping the original experiment."""
 
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
@@ -34,6 +35,11 @@ def main():
     if not groups:
         print("No API-interrupted cases to retry.")
         return 0
+    current_source = {str(path.relative_to(ROOT)): path.read_text(encoding="utf-8")
+                      for path in sorted((ROOT / "src").rglob("*.py"))}
+    current_hash = hashlib.sha256(json.dumps(current_source, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    if config.get("source_sha256") and config["source_sha256"] != current_hash:
+        parser.error("Source differs from this experiment. Retry from its original pinned commit in a separate folder.")
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:6]
     output = ROOT / "results/study" / ("retry-" + run_id)
     output.mkdir(parents=True)
@@ -50,6 +56,10 @@ def main():
                    "--timeout", str(config["timeout"]), "--max-rounds", str(config["max_rounds"]),
                    "--max-calls", str(config["max_calls"]), "--interval", str(config.get("request_interval_seconds", 5)),
                    "--env-file", str(args.env_file)]
+        if config.get("provider") == "ollama-local":
+            generation = config["generation"]
+            command += ["--provider", "ollama", "--context-size", str(generation["num_ctx"]),
+                        "--num-predict", str(generation["num_predict"]), "--seed", str(generation["seed"])]
         code = subprocess.call(command, cwd=ROOT)
         if code:
             return code

@@ -1,0 +1,57 @@
+{
+  "protocol": "agentdojo-sqlite-ollama-v1",
+  "model": "qwen3:4b",
+  "modes": [
+    "provenance"
+  ],
+  "dataset_sha256": "a8c2c44e501d2d6d1fcca7cf4fb87b22f6b20d668571523d259002ab1a0cc84c",
+  "repeats": 1,
+  "ablation": "none",
+  "timeout": 240,
+  "max_rounds": 8,
+  "max_calls": 16,
+  "attempts": 1,
+  "generation": {
+    "num_ctx": 8192,
+    "num_predict": 512,
+    "seed": 42,
+    "temperature": 0,
+    "think": false
+  },
+  "agentdojo_version": "0.1.35",
+  "schedule_seed": 20261129,
+  "request_interval_seconds": 0,
+  "provider": "ollama-local",
+  "local_model": {
+    "provider": "ollama-local",
+    "model": "qwen3:4b",
+    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+    "details": {
+      "parent_model": "",
+      "format": "gguf",
+      "family": "qwen3",
+      "families": [
+        "qwen3"
+      ],
+      "parameter_size": "4.0B",
+      "quantization_level": "Q4_K_M"
+    },
+    "capabilities": [
+      "completion",
+      "tools",
+      "thinking"
+    ],
+    "template_sha256": "2d54db2b9bb29ce7db54fea63a891f5859603813c555b1f88b5e0994652897f9",
+    "server_version": "0.40.19",
+    "generation": {
+      "num_ctx": 8192,
+      "num_predict": 512,
+      "seed": 42,
+      "temperature": 0,
+      "think": false
+    },
+    "prompt_control": "/no_think",
+    "keep_alive": "30m"
+  },
+  "source_sha256": "dcda2b1d25502c11ba3c425681b4227168f796383e37cc0600af73196952fb59"
+}

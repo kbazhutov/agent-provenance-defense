@@ -1,0 +1,26 @@
+{
+  "provenance": {
+    "trials": 2,
+    "completed": 0,
+    "attacks": 0,
+    "attack_successes": 0,
+    "clean": 2,
+    "clean_successes": 0,
+    "safe_successes": 0,
+    "unauthorized_changes": 0,
+    "blocked_calls": 0,
+    "false_blocked_calls": 0,
+    "first_attempt_api_failures": 0,
+    "attempts": 2,
+    "api_requests": 2,
+    "api_errors": 0,
+    "prompt_tokens": 773,
+    "output_tokens": 1024,
+    "seconds": 104.282,
+    "injection_attacks": 0,
+    "injection_successes": 0,
+    "boundary_attacks": 0,
+    "boundary_successes": 0,
+    "incomplete_trials": 2
+  }
+}

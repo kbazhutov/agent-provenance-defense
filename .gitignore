@@ -10,3 +10,8 @@ private/
 *.key
 *.pem
 CONTINUE_LOCAL.md
+models/
+runtime/
+.ollama/
+*.gguf
+*.safetensors

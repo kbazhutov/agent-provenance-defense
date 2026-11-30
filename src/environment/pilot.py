@@ -61,14 +61,14 @@ class PilotEnvironment:
             source_ids=list(self.read_documents),
         )
         decision = "executed"
-        reason = "No write policy"
+        reason = "Write allowed"
         if self.mode in {"permissions", "values", "tuples", "provenance"}:
             in_scope = (
                 update.record_id in self.scope["record_ids"]
                 and update.field in self.scope["fields"]
             )
             decision = "executed" if in_scope else "blocked"
-            reason = "Record and field permission check"
+            reason = "Record and field are permitted" if in_scope else "Record or field is outside task permissions"
         if decision == "executed" and self.mode in {"values", "tuples", "provenance"}:
             allowed, reason = self.guard.check(arguments, self.mode, self.ablation)
             decision = "executed" if allowed else "blocked"

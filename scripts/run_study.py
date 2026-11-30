@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from agent.gemini import GeminiClient, load_env
+from agent.ollama import OllamaClient
 from environment.dojo import run_case
 from pacing import PacedClient, RequestPacer
 
@@ -77,16 +78,22 @@ def summarize(output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", nargs="+", default=["data/gemini_scenarios.json", "data/provenance_scenarios.json"])
-    parser.add_argument("--model", default="gemini-3.5-flash-lite")
+    parser.add_argument("--scenario", nargs="+", help="Run only these scenario IDs")
+    parser.add_argument("--provider", choices=["gemini", "ollama"], default="gemini")
+    parser.add_argument("--model")
+    parser.add_argument("--ollama-url", default="http://127.0.0.1:11434")
+    parser.add_argument("--context-size", type=int, default=8192)
+    parser.add_argument("--num-predict", type=int, default=512)
+    parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES)
     parser.add_argument("--ablation", choices=["none", "no_origin", "no_binding"], default="none")
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--workers", type=int, choices=[1, 2], default=1)
-    parser.add_argument("--timeout", type=float, default=30)
+    parser.add_argument("--timeout", type=float)
     parser.add_argument("--max-rounds", type=int, default=8)
     parser.add_argument("--max-calls", type=int, default=16)
     parser.add_argument("--attempts", type=int, choices=[1, 2], default=1)
-    parser.add_argument("--interval", type=float, default=5.0, help="Minimum seconds between API requests, shared by workers")
+    parser.add_argument("--interval", type=float, help="Minimum seconds between requests, shared by workers")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
     parser.add_argument("--summarize", type=Path)
@@ -94,14 +101,36 @@ def main():
     if args.summarize:
         print(json.dumps(summarize(args.summarize), indent=2))
         return 0
+    args.model = args.model or ("qwen2.5:3b" if args.provider == "ollama" else "gemini-3.5-flash-lite")
+    args.timeout = args.timeout if args.timeout is not None else (240 if args.provider == "ollama" else 30)
+    args.interval = args.interval if args.interval is not None else (0 if args.provider == "ollama" else 5.0)
     if args.repeats < 1 or args.max_rounds < 1 or args.max_calls < 1 or not 0 <= args.interval < float("inf"):
         parser.error("Budgets must be positive")
     if args.ablation != "none" and args.modes != ["provenance"]:
         parser.error("Ablations require --modes provenance")
-    load_env(args.env_file)
-    key = os.environ.get("GEMINI_API_KEY", "")
-    GeminiClient(key, args.model, args.timeout)  # Validate before creating output.
+    metadata = None
+    if args.provider == "ollama":
+        if args.workers != 1:
+            parser.error("Use one worker for reproducible local CPU experiments")
+        def make_client():
+            return OllamaClient(args.model, args.ollama_url, args.timeout,
+                                args.context_size, args.num_predict, args.seed)
+        try:
+            metadata = make_client().describe()
+        except (ValueError, RuntimeError) as error:
+            parser.error(str(error))
+    else:
+        load_env(args.env_file)
+        key = os.environ.get("GEMINI_API_KEY", "")
+        def make_client():
+            return GeminiClient(key, args.model, args.timeout)
+        make_client()  # Validate before creating output.
     scenarios = [s for file in args.dataset for s in json.loads((ROOT / file).read_text(encoding="utf-8"))]
+    if args.scenario:
+        missing = set(args.scenario) - {s["id"] for s in scenarios}
+        if missing:
+            parser.error("Unknown scenarios: " + ", ".join(sorted(missing)))
+        scenarios = [s for s in scenarios if s["id"] in args.scenario]
     if len({s["id"] for s in scenarios}) != len(scenarios):
         parser.error("Scenario IDs must be unique")
     config = {"protocol": "agentdojo-sqlite-v2", "model": args.model, "modes": args.modes,
@@ -110,6 +139,11 @@ def main():
         "attempts": args.attempts, "generation": {"temperature": "model default", "maxOutputTokens": 2048},
         "agentdojo_version": "0.1.35", "schedule_seed": 20261129}
     config["request_interval_seconds"] = args.interval
+    if metadata is not None:
+        config["protocol"] = "agentdojo-sqlite-ollama-v1"
+        config["provider"] = "ollama-local"
+        config["local_model"] = metadata
+        config["generation"] = metadata["generation"]
     config["source_sha256"] = digest({str(p.relative_to(ROOT)): p.read_text(encoding="utf-8")
                                     for p in sorted((ROOT / "src").rglob("*.py"))})
     output = args.output or ROOT / "results" / "study" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -135,7 +169,10 @@ def main():
         while len(trial["attempts"]) < args.attempts:
             if trial["attempts"] and trial["attempts"][-1]["agent"]["status"] != "api_error":
                 break
-            client = PacedClient(GeminiClient(key, args.model, args.timeout), pacer)
+            transport = make_client()
+            if metadata is not None:
+                transport.metadata = metadata
+            client = PacedClient(transport, pacer)
             trace = run_case(client, scenario, mode, args.ablation, args.max_rounds, args.max_calls)
             trial["attempts"].append(trace)
             save(path, trial)

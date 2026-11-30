@@ -10,14 +10,14 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from agent.errors import ModelAPIError
+
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta"
 
 
-class GeminiAPIError(RuntimeError):
-    def __init__(self, status_code: int | None, message: str) -> None:
-        super().__init__(message)
-        self.status_code = status_code
+class GeminiAPIError(ModelAPIError):
+    pass
 
 
 def load_env(path: Path) -> None:
