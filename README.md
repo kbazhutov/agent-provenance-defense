@@ -10,7 +10,7 @@
 
 ## Локальный запуск без API-ключа
 
-На настроенном компьютере из папки проекта:
+На настроенном компьютере из папки проекта: 
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\run_local.ps1
