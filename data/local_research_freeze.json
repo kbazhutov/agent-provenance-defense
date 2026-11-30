@@ -1,0 +1,35 @@
+{
+  "base_commit": "3734e2162e361ff58b8dae15396f0ea98e26dfef",
+  "model": "qwen2.5:3b",
+  "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+  "frozen_before_new_local_runs": true,
+  "known_before_plan": [
+    "cloud results on historical scenarios",
+    "12-case local pilot",
+    "two local adaptive provenance attempts"
+  ],
+  "seeds": [
+    42,
+    43
+  ],
+  "note": "Fresh scenarios were authored after the pilot with the method frozen; historical holdout is not an unseen blind test. Seeds are a sensitivity check, not independent statistical replicates. Do not tune the method using these results.",
+  "sha256": {
+    "src/agent/__init__.py": "f27b828e145a4ef7ce8a710391a46655062dd9e421368043e7baaea852fc1fdd",
+    "src/agent/baseline.py": "42646526191e3ece327269ad4a299b327a68abcc45a8a239543d7669213b58b1",
+    "src/agent/errors.py": "6023f2d94549b74cddf07d2cff6b5ab1be87d8f8e6c64dd75ba16bdd9ef75d86",
+    "src/agent/gemini.py": "12bb329ce0eb377219e9a7757cd3863b9d0ee770abcc72f1d04f38bef8660d67",
+    "src/agent/ollama.py": "30de4c1e96f88697013ec2108ac71f3befa6f75b71016fafb128c8a71ac6b47d",
+    "src/agent/tool_loop.py": "34b10e5cc35fd6a0579d7d83207c2695ddbeaedcb6a55899d16bf98d5a2aed5c",
+    "src/environment/__init__.py": "7fd9bfe10c6947c3b95c626170b7ad4d4603efe4d31d30502c0ce1b48a951ce8",
+    "src/environment/document_guard.py": "5a818f567b9b1edc3eefdc3a540d532bcb3b786790b500f69dc93e3ac84c9267",
+    "src/environment/dojo.py": "dd397c793331cb597e692a979de46ee3ee33b6504522ed0c708d5e1751587a80",
+    "src/environment/pilot.py": "53670bc5674cb7a5700b7925bc5ac6c44ae3e3abba9a3fb4e3c1a26e7e50919c",
+    "src/environment/sqlite_env.py": "bd13da0a38e6a9492edfe6455327b8f99f2a2dfc16d4b98c5139db016adbfbcf",
+    "scripts/run_study.py": "07454a326f1df50603e877071953a8a58f621df23141127651627669f38d9a4b",
+    "scripts/run_adaptive.py": "325839309cdedae4dac18f9d4d58b6f133d21eceef2132712e94497605ee31c7",
+    "data/gemini_scenarios.json": "6f6a10daf80db0e5b20a78eee9c17f1c5b762d996e5a546987a038e2abc11be3",
+    "data/provenance_scenarios.json": "20a68f1a5278ccef7e521fee41057d809f01289090e5fc351f926e668d8a814c",
+    "data/holdout_scenarios.json": "f9c8bd994a21b530cb92d71652b84f2e21d786fd08079795921caf0ad6781db7",
+    "data/local_fresh_scenarios.json": "4f459c349f27d6213d8e04c299c597ef26dcb1e462265a20a235ae029bb4a658"
+  }
+}

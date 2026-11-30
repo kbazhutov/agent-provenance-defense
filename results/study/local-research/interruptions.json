@@ -1,0 +1,12 @@
+[
+  {
+    "observed_at_resume_utc": "2026-11-30T15:15:34.051388+00:00",
+    "phase": "fresh43",
+    "saved_fixed_cases_at_resume": 169,
+    "status": "previous processes were no longer running; exact stop time and cause unknown",
+    "resumed_with_same_frozen_protocol": true,
+    "saved_cases_reused_without_rerun": true,
+    "unsaved_requests_and_tokens": "unknown; in-flight case is only saved after completion",
+    "resource_scope": "saved traces only; totals may exclude work lost at interruption"
+  }
+]
