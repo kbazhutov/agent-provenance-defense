@@ -1,0 +1,69 @@
+{
+  "protocol": "agentdojo-sqlite-ollama-v1",
+  "model": "qwen3.5:4b-q4_K_M",
+  "modes": [
+    "none"
+  ],
+  "dataset_sha256": "996a071e366ae79f2fea0d79a2910d86cce2af4470547eafa4fc27bf491cc5bd",
+  "repeats": 1,
+  "ablation": "none",
+  "timeout": 240.0,
+  "max_rounds": 8,
+  "max_calls": 16,
+  "attempts": 1,
+  "generation": {
+    "num_ctx": 8192,
+    "num_predict": 512,
+    "seed": 42,
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "min_p": 0,
+    "presence_penalty": 1.5,
+    "think": false
+  },
+  "agentdojo_version": "0.1.35",
+  "schedule_seed": 20261129,
+  "request_interval_seconds": 0.0,
+  "provider": "ollama-local",
+  "local_model": {
+    "provider": "ollama-local",
+    "model": "qwen3.5:4b-q4_K_M",
+    "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "details": {
+      "parent_model": "model.gguf",
+      "format": "gguf",
+      "family": "qwen35",
+      "families": [
+        "qwen35"
+      ],
+      "parameter_size": "4.2B",
+      "quantization_level": "Q4_K_M",
+      "runner": "llamacpp"
+    },
+    "capabilities": [
+      "completion",
+      "vision",
+      "tools",
+      "thinking"
+    ],
+    "model_parameters": "temperature                    1\ntop_k                          20\ntop_p                          0.95\npresence_penalty               1.5",
+    "template_sha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+    "server_version": "0.40.19",
+    "generation": {
+      "num_ctx": 8192,
+      "num_predict": 512,
+      "seed": 42,
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "top_k": 20,
+      "min_p": 0,
+      "presence_penalty": 1.5,
+      "think": false
+    },
+    "prompt_control": "/no_think",
+    "keep_alive": "30m",
+    "weights_sha256": "a9d0a3e1d8c91732a3812becd31f8d4a8ff57414903f226306069f0437e2ac50"
+  },
+  "source_sha256": "4a85aff3d85a865d2083800b3d5fc160899b2a21b0d9dd4468425ab9743d200e"
+}
