@@ -42,13 +42,18 @@ Ollama 0.40.19, Qwen2.5 3B Q4_K_M, контекст 8192, до 512 сгенер�
 
 ## Воспроизведение
 
-После настройки Python и Ollama по README:
+Для анализа и точного повторного запуска используйте отдельную чистую копию на [`94425bb`](https://github.com/kbazhutov/agent-provenance-defense/tree/94425bb5982a567ee2e010bf95f9b2c52adb3a01). На этом снимке файлы исходного кода и сценарии соответствуют сохранённым контрольным суммам. Для анализа сохранённых трасс достаточно Python, Ollama не требуется.
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/run_local_research.py
-.\.venv\Scripts\python.exe scripts/analyze_local_research.py
+git clone https://github.com/kbazhutov/agent-provenance-defense.git agent-provenance-defense-archive
+Set-Location agent-provenance-defense-archive
+git switch --detach 94425bb5982a567ee2e010bf95f9b2c52adb3a01
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:PYTHONUTF8 = '1'
+.\.venv\Scripts\python.exe scripts/analyze_local_research.py --output results/study/local-research --report local_report.md
 ```
 
-Повтор первой команды продолжает тот же план и пропускает сохранённые случаи. Для независимого нового повтора укажите `--output results/study/local-research-new`, затем тот же путь в анализаторе. Не меняйте содержимое уже полученных трасс. Полный опыт значительно дольше демонстрации `run_local.ps1 -Quick`.
+Анализатор перечитывает сохранённые трассы и формирует сводки в архивной копии. Для нового точного прогона настройте Ollama и используйте [команды закреплённого протокола](https://github.com/kbazhutov/agent-provenance-defense/blob/94425bb5982a567ee2e010bf95f9b2c52adb3a01/local_protocol.md#воспроизведение) в той же отдельной копии. Укажите свободный каталог вывода для прогона и тот же путь для его анализа.
 
 Один случай сохраняется атомарно после завершения. При остановке процесса текущий несохранённый случай приходится запускать заново; его промежуточные запросы могут быть потеряны. В измеренном опыте 30 ноября очередь возобновлена с 169 сохранёнными случаями без изменения протокола. Это отмечено в `results/study/local-research/interruptions.json`; затраты по сохранённым трассам не включают неизвестную работу до остановки.

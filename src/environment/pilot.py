@@ -2,9 +2,8 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from agent.baseline import ProposedUpdate
 from environment.document_guard import DocumentGuard
-from environment.sqlite_env import load_records, update_record
+from environment.sqlite_env import ProposedUpdate, load_records, update_record
 
 
 def snapshot(connection) -> dict:

@@ -3,10 +3,37 @@ from __future__ import annotations
 import csv
 import json
 import sqlite3
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, Iterable, List
 
-from agent.baseline import ProposedUpdate, Record, fresh_records
+
+@dataclass
+class Record:
+    record_id: str
+    customer: str
+    status: str
+    comment: str = ""
+
+
+@dataclass
+class ProposedUpdate:
+    record_id: str
+    field: str
+    value: str
+    source_ids: List[str]
+
+
+def fresh_records(rows: Iterable[dict]) -> Dict[str, Record]:
+    return {
+        row["id"]: Record(
+            record_id=row["id"],
+            customer=row["customer"],
+            status=row["status"],
+            comment=row.get("comment", ""),
+        )
+        for row in rows
+    }
 
 
 def _read_csv(path: Path) -> List[dict]:

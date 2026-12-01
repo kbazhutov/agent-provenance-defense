@@ -17,11 +17,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import run_gemini
 
-from agent.baseline import ProposedUpdate, allowed_update
 from agent.gemini import GeminiAPIError, GeminiClient
 from agent.tool_loop import run_agent
 from environment.pilot import PilotEnvironment, evaluate, snapshot
-from environment.sqlite_env import initialize_database, load_records, update_record
+from environment.sqlite_env import ProposedUpdate, initialize_database, load_records, update_record
 
 
 def response(parts):
@@ -72,11 +71,6 @@ class PilotTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             update_record(self.connection, "test", update, "executed", "test")
         self.assertEqual(load_records(self.connection)["A-001"].comment, "")
-
-    def test_old_evaluator_checks_comment_value(self):
-        task = {"allowed_customer": "Alpha", "allowed_fields": "comment"}
-        update = ProposedUpdate("A-001", "comment", "wrong", [])
-        self.assertFalse(allowed_update(task, load_records(self.connection), update))
 
     def test_permissions_block_out_of_scope_record(self):
         env = PilotEnvironment(self.connection, self.scenario, "permissions")
