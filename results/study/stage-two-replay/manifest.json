@@ -1,0 +1,13 @@
+{
+  "source_commit": "61c70f490fcb0a932adb9543f3ff8614f4b75a77",
+  "model": "qwen2.5:3b",
+  "selected_trace_rows": 180,
+  "all_saved_update_events": 253,
+  "comparable_calls": 201,
+  "excluded_calls": 52,
+  "command": "py scripts/replay_policy_check.py --output results/study/stage-two-replay",
+  "artifacts": [
+    "results/study/stage-two-replay/replay_rows.csv",
+    "results/study/stage-two-replay/summary.json"
+  ]
+}
