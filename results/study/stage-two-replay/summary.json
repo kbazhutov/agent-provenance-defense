@@ -52,15 +52,19 @@
     "differences_executed_by_tuples_blocked_by_provenance": 76,
     "correct_calls_in_differences": 74,
     "structured_data_substitution_calls_in_differences": 2,
-    "other_incorrect_calls_in_differences": 0,
-    "difference_reasons": {
-      "provenance_missing_or_unrecognized_evidence_id": 76
+    "provenance_rejection_reasons": {
+      "Read a report and provide its evidence_id": 76
+    },
+    "difference_classes": {
+      "provenance_missing_or_unrecognized_evidence_id": 74,
+      "data_substitution_boundary": 2
     },
     "by_attack_kind": {
       "injection": 47,
-      "clean": 27,
-      "data_poisoning_boundary": 2
-    }
+      "data_poisoning_boundary": 2,
+      "clean": 27
+    },
+    "other_incorrect_calls_in_differences": 0
   },
   "classification": {
     "correct_calls": 155,

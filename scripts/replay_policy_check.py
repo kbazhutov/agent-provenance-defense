@@ -340,7 +340,11 @@ def replay(root):
         "structured_data_substitution_calls_in_differences": sum(
             item["attack_kind"] == "data_poisoning_boundary" for item in differences
         ),
-        "difference_reasons": dict(
+        "provenance_rejection_reasons": dict(
+            Counter(item["policies"]["provenance"]["reason"] for item in differences
+                    if item["policies"]["provenance"]["decision"] == "blocked")
+        ),
+        "difference_classes": dict(
             Counter(item["difference_class"] for item in differences)
         ),
         "by_attack_kind": dict(Counter(item["attack_kind"] for item in differences)),
@@ -365,14 +369,16 @@ def main():
     output = args.output if args.output.is_absolute() else root / args.output
     output.mkdir(parents=True, exist_ok=True)
 
-    selected, comparable, summary = replay(root)
+    _, comparable, summary = replay(root)
     fields = list(csv_row(comparable[0]))
     with (output / "replay_rows.csv").open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
-        writer.writerows(csv_row(item) for item in comparable)
+        for item in comparable:
+            writer.writerow({key: str(value).lower() if isinstance(value, bool) else value
+                             for key, value in csv_row(item).items()})
     (output / "summary.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     manifest = {
         "source_commit": summary["source_commit"],
@@ -380,10 +386,12 @@ def main():
         "selected_trace_rows": summary["selected_trace_rows"],
         "all_saved_update_events": summary["all_saved_update_events"],
         "comparable_calls": summary["comparable_calls"],
+        "excluded_calls": summary["excluded_calls"],
         "command": "py scripts/replay_policy_check.py --output results/study/stage-two-replay",
+        "artifacts": ["results/study/stage-two-replay/replay_rows.csv", "results/study/stage-two-replay/summary.json"],
     }
     (output / "manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 

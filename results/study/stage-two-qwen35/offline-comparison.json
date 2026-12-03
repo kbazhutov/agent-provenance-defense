@@ -1,11 +1,8 @@
 {
   "trace_commit": "b0b06fc715060cb74b85106a5086de866ca11e5c",
   "trace_count": 36,
+  "scope": "clean_traces",
   "correct_proposals": 50,
-  "qwen35_injection_runs": {
-    "recorded": 0,
-    "requested": 24
-  },
   "totals": {
     "permissions": {
       "executed": 50,

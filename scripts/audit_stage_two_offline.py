@@ -117,7 +117,7 @@ def main():
     totals = {mode: {status: sum(row["decisions"][mode]["status"] == status for row in rows)
                      for status in ("executed", "blocked")} for mode in MODES}
     report = {"trace_commit": "b0b06fc715060cb74b85106a5086de866ca11e5c", "trace_count": len(traces),
-              "correct_proposals": len(rows), "qwen35_injection_runs": {"recorded": 0, "requested": 24},
+              "scope": "clean_traces", "correct_proposals": len(rows),
               "totals": totals, "format_pair": format_pair(), "proposals": rows}
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
