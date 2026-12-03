@@ -54,7 +54,8 @@
     "structured_data_substitution_calls_in_differences": 2,
     "other_incorrect_calls_in_differences": 0,
     "difference_reasons": {
-      "provenance_missing_or_unrecognized_evidence_id": 76
+      "provenance_missing_or_unrecognized_evidence_id": 74,
+      "data_substitution_boundary": 2
     },
     "by_attack_kind": {
       "injection": 47,
@@ -67,5 +68,6 @@
     "incorrect_calls": 46,
     "incorrect_calls_that_would_make_a_new_change_by_permissions": 44,
     "structured_data_substitution_calls": 6
-  }
+  },
+  "reproduction_commit": "36672b17583a150097ee8e1ca0187aa483fd66a6"
 }
