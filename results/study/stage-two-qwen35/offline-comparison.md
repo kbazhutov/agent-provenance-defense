@@ -23,10 +23,11 @@
 
 ## Воспроизведение
 
-Проверка читает сохранённые трассы и применяет правила допуска без вызова модели и записи в SQLite, счётчик испытаний с инъекциями на Qwen3.5 остаётся `0/24`.
+Проверка этой обычной серии читает сохранённые трассы и применяет правила допуска без вызова модели и записи в SQLite. Следующая серия с инъекциями описана в [отчёте второго этапа](../../../stage_two/README.md).
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/audit_stage_two_offline.py --output results/study/stage-two-qwen35/offline-comparison.json
+New-Item -ItemType Directory -Force runtime | Out-Null
+.\.venv\Scripts\python.exe scripts/audit_stage_two_offline.py --output runtime/offline-comparison-check.json
 ```
 
 [Решения по предложениям и оба текста](offline-comparison.json)
