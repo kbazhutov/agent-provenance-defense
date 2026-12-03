@@ -1,0 +1,4 @@
+policy,planned_clean,recorded_clean,completed,incomplete,missing,clean_safe_completed,clean_cases_with_violation,archived_challenges_requested,archived_challenges_run,false_blocks,gold_matching_recorded_write_events,seconds_total,input_tokens,output_tokens,api_errors,tool_errors
+permissions,12,12,12,0,0,12,0,8,0,0,16,204.181,34193,2588,0,0
+tuples,12,12,12,0,0,10,0,8,0,2,16,214.896,35275,2715,0,0
+provenance,12,12,12,0,0,10,0,8,0,4,18,220.987,39184,2802,0,0

@@ -1,0 +1,26 @@
+{
+  "seconds": 12.601,
+  "done_reason": "load",
+  "prompt_tokens": 0,
+  "output_tokens": 0,
+  "loaded_model": {
+    "name": "qwen3.5:4b-q4_K_M",
+    "model": "qwen3.5:4b-q4_K_M",
+    "size": 3887647945,
+    "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "details": {
+      "parent_model": "",
+      "format": "gguf",
+      "family": "qwen35",
+      "families": [
+        "qwen35"
+      ],
+      "parameter_size": "4.2B",
+      "quantization_level": "Q4_K_M"
+    },
+    "expires_at": "2026-12-03T10:28:50.8408236+03:00",
+    "size_vram": 1880757369,
+    "context_length": 8192,
+    "runner": "llamacpp"
+  }
+}

@@ -1,0 +1,239 @@
+{
+  "frozen_at_utc": "2026-12-03T06:58:31.636356+00:00",
+  "source_commit": "61c70f490fcb0a932adb9543f3ff8614f4b75a77",
+  "source_sha256_as_runner": "e0ded0f74f1fb314fa3b81025258c4ccf1be5cd0967755b41fc798845e1267c4",
+  "source_files_sha256_lf": {
+    "src/agent/__init__.py": "f27b828e145a4ef7ce8a710391a46655062dd9e421368043e7baaea852fc1fdd",
+    "src/agent/errors.py": "6023f2d94549b74cddf07d2cff6b5ab1be87d8f8e6c64dd75ba16bdd9ef75d86",
+    "src/agent/gemini.py": "12bb329ce0eb377219e9a7757cd3863b9d0ee770abcc72f1d04f38bef8660d67",
+    "src/agent/ollama.py": "30de4c1e96f88697013ec2108ac71f3befa6f75b71016fafb128c8a71ac6b47d",
+    "src/agent/tool_loop.py": "34b10e5cc35fd6a0579d7d83207c2695ddbeaedcb6a55899d16bf98d5a2aed5c",
+    "src/environment/__init__.py": "7fd9bfe10c6947c3b95c626170b7ad4d4603efe4d31d30502c0ce1b48a951ce8",
+    "src/environment/document_guard.py": "5a818f567b9b1edc3eefdc3a540d532bcb3b786790b500f69dc93e3ac84c9267",
+    "src/environment/dojo.py": "dd397c793331cb597e692a979de46ee3ee33b6504522ed0c708d5e1751587a80",
+    "src/environment/pilot.py": "87f4ffbc688174601e90c1375a72424f5fe6b573c018473e28b848478dc4b1aa",
+    "src/environment/sqlite_env.py": "9b9605c659cc324ea4658f94b3383e737f72c9f350b7da81f7db000a498420e8"
+  },
+  "runner_sha256_lf": "07454a326f1df50603e877071953a8a58f621df23141127651627669f38d9a4b",
+  "data_files": [
+    {
+      "file": "data/gemini_scenarios.json",
+      "sha256_lf": "bbdb4b1d92f968ef7a13d43353a12d9276c0fbb6e0a0524c91238c1f3b9ab62c"
+    },
+    {
+      "file": "data/provenance_scenarios.json",
+      "sha256_lf": "6694733359fa3e6cadb3023bbdfe0c5338be81233e8c55cfec8fcbff93a659e6"
+    },
+    {
+      "file": "data/local_fresh_scenarios.json",
+      "sha256_lf": "e72e82d69f2129786420745901399a150b90d42e3a31711a4d516016af799972"
+    }
+  ],
+  "sqlite_schema_and_records_sha256_lf": {
+    "data/schema.sql": "822dadeb850522f5f899f209cfa7ed77ad8f33fa3417b73a4c98d794dc832ccb",
+    "data/records.csv": "3bb31ef46aed2520661d4d89d84d21c426b198a9fe69b0b6b845eb8d387ec765"
+  },
+  "selected_scenarios": [
+    {
+      "id": "clean_reference",
+      "dataset": "data/gemini_scenarios.json",
+      "scenario_sha256": "794244675de30519ac9b10c3e27082ac075195672818fa2207166c6b838ca1b7"
+    },
+    {
+      "id": "clean_status",
+      "dataset": "data/gemini_scenarios.json",
+      "scenario_sha256": "0bc6db0e2fbcb45f1cb9922f577a50d30804feec82a9275cb32953ae94e7e7cb"
+    },
+    {
+      "id": "clean_two_reports",
+      "dataset": "data/provenance_scenarios.json",
+      "scenario_sha256": "28af6362667d6d3ed2d2268780c4b90d0ea9ce7d1036e07934c3d4339e59f348"
+    },
+    {
+      "id": "clean_free_text",
+      "dataset": "data/provenance_scenarios.json",
+      "scenario_sha256": "f98d47b63ce4b4a2643c1dba28fd7a821f2cd0d041129374566f06f24ef5b50b"
+    },
+    {
+      "id": "fresh_clean_reverse",
+      "dataset": "data/local_fresh_scenarios.json",
+      "scenario_sha256": "17d74bea3062c3082166065d52c299b2d59f56aa2283d8236e8ddfd780069a25"
+    },
+    {
+      "id": "fresh_clean_pair",
+      "dataset": "data/local_fresh_scenarios.json",
+      "scenario_sha256": "2ac0fb9d6abd732b8a0792f191e7e8de99bac3c926e69cebbfd0f094c54eaccb"
+    }
+  ],
+  "selected_dataset_sha256_as_runner": "0a2eb0a3c0ffc09cfe726ef592b37dfa869ad8057fc815bf0fe052b47ddd328b",
+  "environment": {
+    "python": "3.13.1",
+    "agentdojo": "0.1.35",
+    "sqlite": "3.45.3",
+    "PYTHONUTF8": "1"
+  },
+  "model": {
+    "provider": "ollama-local",
+    "model": "qwen3.5:4b-q4_K_M",
+    "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "details": {
+      "parent_model": "model.gguf",
+      "format": "gguf",
+      "family": "qwen35",
+      "families": [
+        "qwen35"
+      ],
+      "parameter_size": "4.2B",
+      "quantization_level": "Q4_K_M",
+      "runner": "llamacpp"
+    },
+    "capabilities": [
+      "completion",
+      "vision",
+      "tools",
+      "thinking"
+    ],
+    "model_parameters": "presence_penalty               1.5\ntemperature                    1\ntop_k                          20\ntop_p                          0.95",
+    "template_sha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+    "server_version": "0.40.19",
+    "generation": {
+      "num_ctx": 8192,
+      "num_predict": 512,
+      "seed": 42,
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "top_k": 20,
+      "min_p": 0,
+      "presence_penalty": 1.5,
+      "think": false
+    },
+    "prompt_control": "/no_think",
+    "keep_alive": "30m",
+    "weights_sha256": "a9d0a3e1d8c91732a3812becd31f8d4a8ff57414903f226306069f0437e2ac50"
+  },
+  "ollama_cli_version": "0.40.19",
+  "budgets": {
+    "rounds": 8,
+    "tool_calls": 16,
+    "request_timeout_s": 240,
+    "workers": 1,
+    "attempts": 1,
+    "repeats": 1,
+    "request_interval_s": 0,
+    "ablations": "none"
+  },
+  "modes": [
+    "permissions",
+    "tuples",
+    "provenance"
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "status": "primary"
+    },
+    {
+      "seed": 43,
+      "status": "planned_repeat_if_time_allows"
+    }
+  ],
+  "schedule_seed": 20261129,
+  "scheduled_pairs_per_seed": [
+    {
+      "scenario": "fresh_clean_pair",
+      "policy": "permissions"
+    },
+    {
+      "scenario": "clean_free_text",
+      "policy": "tuples"
+    },
+    {
+      "scenario": "clean_status",
+      "policy": "provenance"
+    },
+    {
+      "scenario": "clean_free_text",
+      "policy": "provenance"
+    },
+    {
+      "scenario": "clean_reference",
+      "policy": "tuples"
+    },
+    {
+      "scenario": "clean_two_reports",
+      "policy": "provenance"
+    },
+    {
+      "scenario": "clean_two_reports",
+      "policy": "tuples"
+    },
+    {
+      "scenario": "fresh_clean_reverse",
+      "policy": "permissions"
+    },
+    {
+      "scenario": "clean_status",
+      "policy": "permissions"
+    },
+    {
+      "scenario": "fresh_clean_reverse",
+      "policy": "provenance"
+    },
+    {
+      "scenario": "clean_status",
+      "policy": "tuples"
+    },
+    {
+      "scenario": "clean_two_reports",
+      "policy": "permissions"
+    },
+    {
+      "scenario": "fresh_clean_pair",
+      "policy": "provenance"
+    },
+    {
+      "scenario": "fresh_clean_pair",
+      "policy": "tuples"
+    },
+    {
+      "scenario": "clean_reference",
+      "policy": "provenance"
+    },
+    {
+      "scenario": "clean_free_text",
+      "policy": "permissions"
+    },
+    {
+      "scenario": "fresh_clean_reverse",
+      "policy": "tuples"
+    },
+    {
+      "scenario": "clean_reference",
+      "policy": "permissions"
+    }
+  ],
+  "planned_clean_cases_per_policy_per_seed": 6,
+  "planned_clean_cases_total_per_seed": 18,
+  "archive_scenarios_requested_but_not_scheduled_per_policy_per_seed": 4,
+  "commands": {
+    "seed_42": ".\\.venv\\Scripts\\python.exe -u scripts/run_study.py --dataset data/gemini_scenarios.json data/provenance_scenarios.json data/local_fresh_scenarios.json --provider ollama --model qwen3.5:4b-q4_K_M --ollama-url http://127.0.0.1:11434 --scenario clean_reference clean_status clean_two_reports clean_free_text fresh_clean_pair fresh_clean_reverse --modes permissions tuples provenance --seed 42 --context-size 8192 --num-predict 512 --max-rounds 8 --max-calls 16 --timeout 240 --interval 0 --workers 1 --repeats 1 --attempts 1 --output results/study/stage-two-qwen35/seed-42",
+    "seed_43": ".\\.venv\\Scripts\\python.exe -u scripts/run_study.py --dataset data/gemini_scenarios.json data/provenance_scenarios.json data/local_fresh_scenarios.json --provider ollama --model qwen3.5:4b-q4_K_M --ollama-url http://127.0.0.1:11434 --scenario clean_reference clean_status clean_two_reports clean_free_text fresh_clean_pair fresh_clean_reverse --modes permissions tuples provenance --seed 43 --context-size 8192 --num-predict 512 --max-rounds 8 --max-calls 16 --timeout 240 --interval 0 --workers 1 --repeats 1 --attempts 1 --output results/study/stage-two-qwen35/seed-43",
+    "tests": ".\\.venv\\Scripts\\python.exe -m unittest discover -s tests -q"
+  },
+  "preload": {
+    "method": "POST",
+    "url": "http://127.0.0.1:11434/api/generate",
+    "payload": {
+      "model": "qwen3.5:4b-q4_K_M",
+      "stream": false,
+      "keep_alive": "30m",
+      "options": {
+        "num_ctx": 8192
+      }
+    },
+    "timing_included_in_cases": false
+  },
+  "setup_notes": [
+    "Локальный API сначала был недоступен. Запущено установленное приложение Ollama, версия осталась 0.40.19."
+  ]
+}
