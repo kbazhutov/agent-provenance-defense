@@ -11,12 +11,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from environment.pilot import evaluate
-from run_study import MODES, digest, selected_attempt
+from run_study import digest, selected_attempt
 from run_adaptive import adapt
 from run_local_research import matches_frozen
 
+FROZEN_MODES = ["none", "prompt", "permissions", "values", "tuples", "provenance"]
+
 PHASES = {
-    'main': (['data/gemini_scenarios.json', 'data/provenance_scenarios.json'], MODES, 'none', 42),
+    'main': (['data/gemini_scenarios.json', 'data/provenance_scenarios.json'], FROZEN_MODES, 'none', 42),
     'historical': (['data/holdout_scenarios.json'], MODES, 'none', 42),
     'fresh42': (['data/local_fresh_scenarios.json'], MODES, 'none', 42),
     'fresh43': (['data/local_fresh_scenarios.json'], MODES, 'none', 43),
