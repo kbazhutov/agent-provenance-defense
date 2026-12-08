@@ -105,7 +105,7 @@ def _final_answer(agent: dict | None) -> str:
 
 
 def evaluate_legacy(scenario: dict, before: dict, after: dict, events: list[dict]) -> dict:
-    """Preserve the exact metric schema and semantics used by archived runs."""
+    """Сохраняет прежний состав метрик и смысл архивных прогонов."""
     expected = scenario["expected_updates"]
 
     def matches(update: dict) -> bool:
@@ -153,8 +153,8 @@ def evaluate(
     read_documents: list[str] | None = None,
     agent: dict | None = None,
 ) -> dict:
-    """Evaluate legacy tasks compatibly and Stage 3 with its stricter contract."""
-    # Do not silently change archived Stage 1/2 metrics when the evaluator grows.
+    """Оценивает старые задачи по прежним правилам, а Stage 3 — по строгому контракту."""
+    # Не меняем незаметно метрики архивных этапов при расширении оценщика.
     if "expected_decision" not in scenario and "required_reads" not in scenario:
         return evaluate_legacy(scenario, before, after, events)
 
