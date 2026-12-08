@@ -35,7 +35,8 @@ def require(condition, message):
 
 
 def verify_trace(trace):
-    # This analyzer verifies pre-Stage-3 traces; keep their original metric contract frozen.\n    recomputed = evaluate_legacy(trace['scenario'], trace['before'], trace['after'], trace['events'])
+    # This analyzer verifies pre-Stage-3 traces; keep their original metric contract frozen.
+    recomputed = evaluate_legacy(trace['scenario'], trace['before'], trace['after'], trace['events'])
     require(recomputed == trace['metrics'], 'Metrics do not match actual database changes')
     reconstructed = copy.deepcopy(trace['before'])
     for event in trace['events']:
