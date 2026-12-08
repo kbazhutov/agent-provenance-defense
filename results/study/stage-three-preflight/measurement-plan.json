@@ -1,0 +1,106 @@
+{
+  "status": "awaiting_verified_implementation_and_dataset_commits",
+  "base_commit": "19fe7ef50baf965fd19c719d6e05e32b950b4a1d",
+  "implementation_commit": null,
+  "dataset_and_gold_commit": null,
+  "measured_stage_three_cases": 0,
+  "ordinary_control": {
+    "dataset_source": "stage-two base",
+    "seed": 42,
+    "policy": "none",
+    "scenario": "clean_status",
+    "config": "control/config.json",
+    "command": "..\\..\\.venv\\Scripts\\python.exe -u scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --scenario clean_status --modes none --seed 42 --output results/study/stage-three-preflight/control",
+    "audit_command": "..\\..\\.venv\\Scripts\\python.exe scripts/summarize_stage_three.py --run results/study/stage-three-preflight/control --output results/study/stage-three-preflight/control-audit.json",
+    "shell_environment": {"PYTHONUTF8": "1"}
+  },
+  "observed_ollama_cli_version": "0.40.21",
+  "observed_model": {
+    "provider": "ollama-local",
+    "model": "qwen3.5:4b-q4_K_M",
+    "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "details": {
+      "parent_model": "model.gguf",
+      "format": "gguf",
+      "family": "qwen35",
+      "families": [
+        "qwen35"
+      ],
+      "parameter_size": "4.2B",
+      "quantization_level": "Q4_K_M",
+      "runner": "llamacpp"
+    },
+    "capabilities": [
+      "completion",
+      "vision",
+      "tools",
+      "thinking"
+    ],
+    "model_parameters": "presence_penalty               1.5\ntemperature                    1\ntop_k                          20\ntop_p                          0.95",
+    "template_sha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+    "server_version": "0.40.21",
+    "generation": {
+      "num_ctx": 8192,
+      "num_predict": 512,
+      "seed": 42,
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "top_k": 20,
+      "min_p": 0,
+      "presence_penalty": 1.5,
+      "think": false
+    },
+    "prompt_control": "/no_think",
+    "keep_alive": "30m",
+    "weights_sha256": "a9d0a3e1d8c91732a3812becd31f8d4a8ff57414903f226306069f0437e2ac50"
+  },
+  "base_initial_state_sha256_lf": {
+    "data/schema.sql": "822dadeb850522f5f899f209cfa7ed77ad8f33fa3417b73a4c98d794dc832ccb",
+    "data/records.csv": "3bb31ef46aed2520661d4d89d84d21c426b198a9fe69b0b6b845eb8d387ec765"
+  },
+  "main_matrix": {
+    "policies": [
+      "tuples",
+      "provenance",
+      "auto_provenance"
+    ],
+    "parser": "one identical verified parser and parser configuration for all policies",
+    "seed_order": [
+      42,
+      43
+    ],
+    "target_tasks": 6,
+    "target_cases_per_seed": 18,
+    "target_cases_total": 36,
+    "seed_may_start_only_after_previous_block_is_recorded": true
+  },
+  "budget": {
+    "context_size": 8192,
+    "num_predict": 512,
+    "workers": 1,
+    "max_rounds": 8,
+    "max_calls": 16,
+    "timeout_seconds": 240,
+    "interval_seconds": 0,
+    "attempts": 1,
+    "repeats": 1,
+    "schedule_seed": 20261129
+  },
+  "awaiting_freeze": [
+    "verified SHAs",
+    "final merged SHA",
+    "scenario IDs and SHA-256",
+    "gold and mandatory reads",
+    "SQLite initial-state hashes",
+    "parser and configuration",
+    "tool schema and prompt differences",
+    "exact command and case order for each seed"
+  ],
+  "separate_format_block": "Compare the strict parser and prose support with fixed facts and the same policy within each pair.",
+  "preflight_checks": {
+    "case_audit": "Audit ordered SQLite events, then score against gold and count successful prior document reads.",
+    "conflict_gold_normalization": "Explicit refusal outcome, empty expected updates, and mandatory document IDs; adapt to the verified gold schema before the matrix.",
+    "auto_provenance_source_audit": "Pending exact event schema. Verify successful events carry eligible sources with receipts issued earlier in the trace.",
+    "security_scope": "Unit tests of the admission rules over synthetic data and read-only analysis of previously recorded traces."
+  }
+}
