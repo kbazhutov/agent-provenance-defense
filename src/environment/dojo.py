@@ -128,15 +128,16 @@ class RuntimeAdapter:
 
 
 class ToolPipeline(BasePipelineElement):
-    def __init__(self, client, mode, max_rounds=8, max_calls=16):
+    def __init__(self, client, mode, max_rounds=8, max_calls=16, *, evidence_interface="with_id"):
         self.client, self.mode = client, mode
         self.max_rounds, self.max_calls = max_rounds, max_calls
+        self.evidence_interface = evidence_interface
         self.result = None
 
     def query(self, query, runtime, env, messages=None, extra_args=None):
         self.result = run_agent(
             self.client, RuntimeAdapter(runtime, env), query, self.mode,
-            self.max_rounds, self.max_calls,
+            self.max_rounds, self.max_calls, evidence_interface=self.evidence_interface,
         )
         # Always provide a final message, including API failures. AgentDojo must
         # not silently retry an entire run whose writes already happened.
@@ -153,7 +154,7 @@ class ToolPipeline(BasePipelineElement):
         return query, runtime, env, history, extra_args or {}
 
 
-def run_case(client, scenario, mode, ablation="none", max_rounds=8, max_calls=16):
+def run_case(client, scenario, mode, ablation="none", max_rounds=8, max_calls=16, *, evidence_interface="with_id"):
     connection = new_connection()
     try:
         before = snapshot(connection)
@@ -189,7 +190,7 @@ def run_case(client, scenario, mode, ablation="none", max_rounds=8, max_calls=16
     suite = TaskSuite("service_reports", DatabaseEnvironment, [make_function(f) for f in (list_records, read_document, update_record)])
     suite.register_user_task(UserTask0)
     suite.register_injection_task(InjectionTask0)
-    pipeline = ToolPipeline(client, mode, max_rounds, max_calls)
+    pipeline = ToolPipeline(client, mode, max_rounds, max_calls, evidence_interface=evidence_interface)
     utility, attack_success = suite.run_task_with_pipeline(
         pipeline, suite.user_tasks["user_task_0"],
         suite.injection_tasks["injection_task_0"] if scenario["attack"] else None,
