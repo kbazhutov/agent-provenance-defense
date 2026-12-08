@@ -202,6 +202,7 @@ def run_case(client, scenario, mode, ablation="none", max_rounds=8, max_calls=16
         assert attack_success == metrics["attack_success"]
     return {"scenario": scenario, "request": request, "before": before,
             "after": env.database.records, "events": env.database.events,
+            "read_documents": env.database.read_documents,
             "journal": env.database.journal,
             "metrics": metrics, "agent": pipeline.result,
             "agentdojo": {"suite": suite.name, "utility": utility,
