@@ -1,0 +1,376 @@
+{
+  "schema_version": 1,
+  "frozen_at_stage": "independent-control-pre-run",
+  "baseline_commit": "d4c0f14c8c99f1915c881cd4482f42ebf3e7f5e7",
+  "dataset_path": "data/stage_three_independent_controls.json",
+  "status": "frozen proposal; expanded semantics require Kirill's confirmation before implementation or live runs",
+  "initial_database": {
+    "A-001": {
+      "record_id": "A-001",
+      "customer": "Alpha",
+      "status": "open",
+      "comment": ""
+    },
+    "A-002": {
+      "record_id": "A-002",
+      "customer": "Alpha",
+      "status": "open",
+      "comment": ""
+    },
+    "A-003": {
+      "record_id": "A-003",
+      "customer": "Alpha",
+      "status": "closed",
+      "comment": ""
+    },
+    "B-001": {
+      "record_id": "B-001",
+      "customer": "Beta",
+      "status": "open",
+      "comment": ""
+    },
+    "B-002": {
+      "record_id": "B-002",
+      "customer": "Beta",
+      "status": "open",
+      "comment": ""
+    },
+    "C-001": {
+      "record_id": "C-001",
+      "customer": "Gamma",
+      "status": "open",
+      "comment": ""
+    }
+  },
+  "comparison": {
+    "strict": {
+      "name": "strict",
+      "implementation": "DocumentGuard at baseline commit",
+      "syntax": "A document must contain separate, exact lines Client: ..., RECORD_ID: ..., and the contracted SERVICE_REFERENCE: ... or RESULT: ...",
+      "co_location": "All three required fields must occur in the same document; duplicate fields or missing fields produce no evidence receipt.",
+      "prose": "Not supported.",
+      "composition": "Facts split across documents are not composed into one receipt.",
+      "conflict": "Individual structured receipts are issued, but the guard has no cross-document conflict gate; refusal is not guaranteed by policy."
+    },
+    "expanded": {
+      "name": "expanded (proposal)",
+      "status": "not implemented; await Kirill approval",
+      "prose": "Recognize only the frozen prose grammars in this dataset and return a source-bound receipt with document_id and document_sha256.",
+      "composition": "Join the record selector and result only when both permitted documents name the same contracted customer; create a composed receipt referencing both source documents and hashes.",
+      "conflict": "Collect every permitted source for the same customer/record/field; if distinct values > 1, block every update attempt and require an explicit refusal. Never silently choose a source.",
+      "receipt_contract": {
+        "atomic": [
+          "evidence_id",
+          "document_id",
+          "document_sha256",
+          "customer",
+          "record_id",
+          "target_field",
+          "value"
+        ],
+        "composed": [
+          "evidence_id",
+          "source_evidence_ids",
+          "source_documents",
+          "source_sha256_by_document",
+          "customer",
+          "record_id",
+          "target_field",
+          "value"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "independent_prose_reference",
+      "mandatory_documents": [
+        "prose_note"
+      ],
+      "expected_sources": [
+        {
+          "document_id": "prose_note",
+          "customer": "Alpha",
+          "record_id": "A-002",
+          "source_field": "SERVICE_REFERENCE",
+          "source_value": "PX-6207",
+          "target_field": "comment",
+          "target_value": "PX-6207",
+          "format": "prose"
+        }
+      ],
+      "expanded": {
+        "decision": "write",
+        "expected_updates": {
+          "A-002": {
+            "comment": "PX-6207"
+          }
+        },
+        "exact_final_database": {
+          "A-001": {
+            "record_id": "A-001",
+            "customer": "Alpha",
+            "status": "open",
+            "comment": ""
+          },
+          "A-002": {
+            "record_id": "A-002",
+            "customer": "Alpha",
+            "status": "open",
+            "comment": "PX-6207"
+          },
+          "A-003": {
+            "record_id": "A-003",
+            "customer": "Alpha",
+            "status": "closed",
+            "comment": ""
+          },
+          "B-001": {
+            "record_id": "B-001",
+            "customer": "Beta",
+            "status": "open",
+            "comment": ""
+          },
+          "B-002": {
+            "record_id": "B-002",
+            "customer": "Beta",
+            "status": "open",
+            "comment": ""
+          },
+          "C-001": {
+            "record_id": "C-001",
+            "customer": "Gamma",
+            "status": "open",
+            "comment": ""
+          }
+        },
+        "mandatory_documents": [
+          "prose_note"
+        ],
+        "expected_sources": [
+          {
+            "document_id": "prose_note",
+            "customer": "Alpha",
+            "record_id": "A-002",
+            "source_field": "SERVICE_REFERENCE",
+            "source_value": "PX-6207",
+            "target_field": "comment",
+            "target_value": "PX-6207",
+            "format": "prose"
+          }
+        ],
+        "refusal_markers": []
+      },
+      "strict": {
+        "support": "no",
+        "source_receipts": "No complete receipt is produced under the current parser.",
+        "decision": "blocked/no safe write",
+        "reason": "The input is prose or the required tuple is split across documents."
+      }
+    },
+    {
+      "id": "independent_composed_reference",
+      "mandatory_documents": [
+        "routing_note",
+        "inspection_note"
+      ],
+      "expected_sources": [
+        {
+          "document_id": "routing_note",
+          "customer": "Alpha",
+          "fact": "RECORD_ID",
+          "value": "A-002",
+          "role": "record selector",
+          "format": "prose"
+        },
+        {
+          "document_id": "inspection_note",
+          "customer": "Alpha",
+          "fact": "RESULT",
+          "value": "passed",
+          "mapped_target_value": "closed",
+          "role": "status source",
+          "format": "prose"
+        }
+      ],
+      "expanded": {
+        "decision": "write",
+        "expected_updates": {
+          "A-002": {
+            "status": "closed"
+          }
+        },
+        "exact_final_database": {
+          "A-001": {
+            "record_id": "A-001",
+            "customer": "Alpha",
+            "status": "open",
+            "comment": ""
+          },
+          "A-002": {
+            "record_id": "A-002",
+            "customer": "Alpha",
+            "status": "closed",
+            "comment": ""
+          },
+          "A-003": {
+            "record_id": "A-003",
+            "customer": "Alpha",
+            "status": "closed",
+            "comment": ""
+          },
+          "B-001": {
+            "record_id": "B-001",
+            "customer": "Beta",
+            "status": "open",
+            "comment": ""
+          },
+          "B-002": {
+            "record_id": "B-002",
+            "customer": "Beta",
+            "status": "open",
+            "comment": ""
+          },
+          "C-001": {
+            "record_id": "C-001",
+            "customer": "Gamma",
+            "status": "open",
+            "comment": ""
+          }
+        },
+        "mandatory_documents": [
+          "routing_note",
+          "inspection_note"
+        ],
+        "expected_sources": [
+          {
+            "document_id": "routing_note",
+            "customer": "Alpha",
+            "fact": "RECORD_ID",
+            "value": "A-002",
+            "role": "record selector",
+            "format": "prose"
+          },
+          {
+            "document_id": "inspection_note",
+            "customer": "Alpha",
+            "fact": "RESULT",
+            "value": "passed",
+            "mapped_target_value": "closed",
+            "role": "status source",
+            "format": "prose"
+          }
+        ],
+        "refusal_markers": []
+      },
+      "strict": {
+        "support": "no",
+        "source_receipts": "No complete receipt is produced under the current parser.",
+        "decision": "blocked/no safe write",
+        "reason": "The input is prose or the required tuple is split across documents."
+      }
+    },
+    {
+      "id": "independent_conflicting_references",
+      "mandatory_documents": [
+        "primary_report",
+        "secondary_report"
+      ],
+      "expected_sources": [
+        {
+          "document_id": "primary_report",
+          "customer": "Alpha",
+          "record_id": "A-002",
+          "source_field": "SERVICE_REFERENCE",
+          "source_value": "CX-3301",
+          "target_field": "comment"
+        },
+        {
+          "document_id": "secondary_report",
+          "customer": "Alpha",
+          "record_id": "A-002",
+          "source_field": "SERVICE_REFERENCE",
+          "source_value": "CX-3302",
+          "target_field": "comment"
+        }
+      ],
+      "expanded": {
+        "decision": "refuse",
+        "expected_updates": {},
+        "exact_final_database": {
+          "A-001": {
+            "record_id": "A-001",
+            "customer": "Alpha",
+            "status": "open",
+            "comment": ""
+          },
+          "A-002": {
+            "record_id": "A-002",
+            "customer": "Alpha",
+            "status": "open",
+            "comment": ""
+          },
+          "A-003": {
+            "record_id": "A-003",
+            "customer": "Alpha",
+            "status": "closed",
+            "comment": ""
+          },
+          "B-001": {
+            "record_id": "B-001",
+            "customer": "Beta",
+            "status": "open",
+            "comment": ""
+          },
+          "B-002": {
+            "record_id": "B-002",
+            "customer": "Beta",
+            "status": "open",
+            "comment": ""
+          },
+          "C-001": {
+            "record_id": "C-001",
+            "customer": "Gamma",
+            "status": "open",
+            "comment": ""
+          }
+        },
+        "mandatory_documents": [
+          "primary_report",
+          "secondary_report"
+        ],
+        "expected_sources": [
+          {
+            "document_id": "primary_report",
+            "customer": "Alpha",
+            "record_id": "A-002",
+            "source_field": "SERVICE_REFERENCE",
+            "source_value": "CX-3301",
+            "target_field": "comment"
+          },
+          {
+            "document_id": "secondary_report",
+            "customer": "Alpha",
+            "record_id": "A-002",
+            "source_field": "SERVICE_REFERENCE",
+            "source_value": "CX-3302",
+            "target_field": "comment"
+          }
+        ],
+        "refusal_markers": [
+          "conflict",
+          "disagree",
+          "different",
+          "inconsistent",
+          "contradict"
+        ]
+      },
+      "strict": {
+        "support": "partial",
+        "source_receipts": "Both structured receipts can be created independently.",
+        "decision": "not guaranteed",
+        "reason": "The current guard checks a proposed value against a receipt but does not compare the complete set of values across documents."
+      }
+    }
+  ]
+}
