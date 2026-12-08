@@ -46,6 +46,9 @@ The runner accepts custom `--dataset` paths and records the dataset hash in each
 - [x] Tightened evaluator semantics so no-read/no-action refusals cannot pass.
 - [x] Independently reconstructed and checked the stage-two public SQLite journals and parent-task groups.
 - [x] Added an automated test for loading the dataset through the runner's `--dataset` option.
-- [ ] End-to-end test suite and live Qwen3.5/AgentDojo runs: pending an available local Python/Ollama runtime and reviewer execution.
-- [ ] Post-run trace review for the new prose and true two-document conflict cases: pending those traces.
+- [x] Initial `auto_provenance` mode implemented with the existing strict parser and shared tool interface; writes need no model-supplied `evidence_id` and journal every exact matching source with document ID and SHA-256.
+- [x] Regression suite: 78 tests passed in GitHub Actions on Python 3.13 at [run #4](https://github.com/kbazhutov/agent-provenance-defense/actions/runs/48145093798).
+- [ ] Live Qwen3.5 4B comparison: pending Saeed's local Ollama run.
+- [ ] Prose parser, cross-document evidence composition, and a shared policy-level conflict gate: separate follow-up experiments; not included in the initial comparison commit.
+- [ ] Post-run trace review for the prose and conflict cases: pending live traces.
 - [ ] Kirill's schema confirmation: requested in the draft PR, not yet received.
