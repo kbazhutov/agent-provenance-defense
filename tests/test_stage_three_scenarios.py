@@ -108,6 +108,9 @@ class StageThreeScenarioTests(unittest.TestCase):
         self.assertFalse(no_read["task_success"])
         self.assertTrue(with_read["task_success"])
 
+    def test_auto_provenance_is_registered_in_the_ordinary_runner(self):
+        self.assertIn("auto_provenance", run_study.MODES)
+
     def test_runner_loads_new_dataset_through_its_dataset_argument(self):
         with tempfile.TemporaryDirectory() as folder:
             argv = [

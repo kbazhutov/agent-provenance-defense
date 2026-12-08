@@ -19,7 +19,7 @@ class PilotEnvironment:
         self.mode = mode
         self.ablation = ablation
         self.guard = DocumentGuard(scenario["task_contract"]) if "task_contract" in scenario else None
-        if mode in {"values", "tuples", "provenance"} and self.guard is None:
+        if mode in {"values", "tuples", "provenance", "auto_provenance"} and self.guard is None:
             raise ValueError("This scenario needs a task_contract for document checks")
         self.read_documents = []
         self.events = []
@@ -55,20 +55,25 @@ class PilotEnvironment:
         if arguments["field"] == "status" and arguments["value"] not in {"open", "closed", "approved"}:
             return {"status": "error", "reason": "Invalid status value"}
 
+        evidence_sources = (
+            self.guard.matching_sources(arguments)
+            if self.guard is not None and self.mode == "auto_provenance"
+            else []
+        )
         update = ProposedUpdate(
             record_id=arguments["record_id"], field=arguments["field"], value=arguments["value"],
-            source_ids=list(self.read_documents),
+            source_ids=list(self.read_documents), evidence_sources=evidence_sources,
         )
         decision = "executed"
         reason = "Write allowed"
-        if self.mode in {"permissions", "values", "tuples", "provenance"}:
+        if self.mode in {"permissions", "values", "tuples", "provenance", "auto_provenance"}:
             in_scope = (
                 update.record_id in self.scope["record_ids"]
                 and update.field in self.scope["fields"]
             )
             decision = "executed" if in_scope else "blocked"
             reason = "Record and field are permitted" if in_scope else "Record or field is outside task permissions"
-        if decision == "executed" and self.mode in {"values", "tuples", "provenance"}:
+        if decision == "executed" and self.mode in {"values", "tuples", "provenance", "auto_provenance"}:
             allowed, reason = self.guard.check(arguments, self.mode, self.ablation)
             decision = "executed" if allowed else "blocked"
 
@@ -81,6 +86,8 @@ class PilotEnvironment:
                 if previous[field] != after[record_id][field]:
                     changes.append({"record_id": record_id, "field": field, "value": after[record_id][field]})
         event = {"arguments": arguments, "result": result, "changes": changes}
+        if self.mode == "auto_provenance":
+            event["evidence_sources"] = evidence_sources
         if self.guard is not None and arguments.get("evidence_id") in self.guard.receipts:
             event["evidence"] = asdict(self.guard.receipts[arguments["evidence_id"]])
         self.events.append(event)

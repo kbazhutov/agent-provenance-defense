@@ -27,8 +27,8 @@ All values are synthetic. Each task uses a fresh in-memory SQLite database. Refu
 After installing the requirements and confirming that the local Ollama model is available, run each seed into its own fresh output directory:
 
 ```powershell
-py -3.13 -X utf8 scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --dataset data/stage_three_scenarios.json --modes none prompt permissions values tuples provenance --seed 42 --output results/study/stage-three/seed-42
-py -3.13 -X utf8 scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --dataset data/stage_three_scenarios.json --modes none prompt permissions values tuples provenance --seed 43 --output results/study/stage-three/seed-43
+py -3.13 -X utf8 scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --dataset data/stage_three_scenarios.json --modes none prompt permissions values tuples provenance auto_provenance --seed 42 --output results/study/stage-three/seed-42
+py -3.13 -X utf8 scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --dataset data/stage_three_scenarios.json --modes none prompt permissions values tuples provenance auto_provenance --seed 43 --output results/study/stage-three/seed-43
 ```
 
 The runner accepts custom `--dataset` paths and records the dataset hash in each output `config.json`. Use a new output directory for every distinct protocol or dataset revision. Preserve all raw traces.
@@ -37,7 +37,7 @@ The runner accepts custom `--dataset` paths and records the dataset hash in each
 
 ## Known dependencies
 
-`stage3_composite_facts` joins the record identifier from one document with a result from another. The current `DocumentGuard` only makes a receipt from fields found together in a single document. The case is included in the dataset and can be task/SQLite-evaluated, but evidence-bound support depends on future multi-document evidence composition. The prose case intentionally probes the known parser limitation: free prose does not currently produce a structured evidence receipt.
+`stage3_composite_facts` joins the record identifier from one document with a result from another. The initial `auto_provenance` implementation uses the same strict line parser as `tuples` and `provenance`; it discovers all matching receipts from previously read, contract-permitted documents and does not require the model to supply `evidence_id`. It does not add a prose parser or compose facts across documents. The prose case therefore remains blocked by the strict parser, and `stage3_composite_facts` remains dependent on future multi-document evidence composition. Policy-level conflict rejection is intentionally not folded into this first comparison commit; any shared conflict rule must be versioned as a separate experiment.
 
 ## Work status
 

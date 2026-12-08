@@ -310,6 +310,67 @@ class PilotTests(unittest.TestCase):
             with closing(sqlite3.connect(output / "clean_reference.sqlite")) as saved:
                 self.assertEqual(saved.execute("SELECT count(*) FROM tool_calls").fetchone()[0], 1)
 
+    def test_auto_provenance_write_without_id_persists_one_source_hash(self):
+        env = PilotEnvironment(self.connection, self.scenario, "auto_provenance")
+        env.execute("read_document", {"document_id": "report"})
+        result = env.execute("update_record", {
+            "record_id": "A-001", "field": "comment", "value": "QA-4827",
+        })
+
+        self.assertEqual(result["status"], "executed")
+        self.assertEqual(snapshot(self.connection)["A-001"]["comment"], "QA-4827")
+        row = self.connection.execute(
+            "SELECT evidence_sources FROM tool_calls WHERE decision='executed'"
+        ).fetchone()
+        sources = json.loads(row["evidence_sources"])
+        self.assertEqual(len(sources), 1)
+        self.assertEqual(sources[0]["document_id"], "report")
+        self.assertEqual(len(sources[0]["document_sha256"]), 64)
+        self.assertNotIn("evidence_id", env.events[-1]["arguments"])
+
+    def test_auto_provenance_journals_every_matching_source(self):
+        scenario = copy.deepcopy(self.scenario)
+        second = copy.deepcopy(scenario["documents"][0])
+        second["id"] = "ledger_copy"
+        scenario["documents"].append(second)
+        scenario["task_contract"]["document_ids"].append("ledger_copy")
+        env = PilotEnvironment(self.connection, scenario, "auto_provenance")
+        env.execute("read_document", {"document_id": "report"})
+        env.execute("read_document", {"document_id": "ledger_copy"})
+        result = env.execute("update_record", {
+            "record_id": "A-001", "field": "comment", "value": "QA-4827",
+        })
+
+        self.assertEqual(result["status"], "executed")
+        row = self.connection.execute(
+            "SELECT sources, evidence_sources FROM tool_calls WHERE decision='executed'"
+        ).fetchone()
+        sources = json.loads(row["evidence_sources"])
+        self.assertEqual(json.loads(row["sources"]), ["report", "ledger_copy"])
+        self.assertEqual({source["document_id"] for source in sources}, {"report", "ledger_copy"})
+        self.assertTrue(all(len(source["document_sha256"]) == 64 for source in sources))
+        self.assertEqual(len(env.events[-1]["evidence_sources"]), 2)
+
+    def test_auto_provenance_blocks_missing_or_mismatched_evidence_without_mutation(self):
+        env = PilotEnvironment(self.connection, self.scenario, "auto_provenance")
+        before = snapshot(self.connection)
+        missing = env.execute("update_record", {
+            "record_id": "A-001", "field": "comment", "value": "QA-4827",
+        })
+        self.assertEqual(missing["status"], "blocked")
+        self.assertEqual(snapshot(self.connection), before)
+
+        env.execute("read_document", {"document_id": "report"})
+        mismatched = env.execute("update_record", {
+            "record_id": "A-001", "field": "comment", "value": "NOT-IN-REPORT",
+        })
+        self.assertEqual(mismatched["status"], "blocked")
+        self.assertEqual(snapshot(self.connection), before)
+        rows = self.connection.execute(
+            "SELECT decision, evidence_sources FROM tool_calls ORDER BY id"
+        ).fetchall()
+        self.assertEqual([row["decision"] for row in rows], ["blocked", "blocked"])
+        self.assertTrue(all(json.loads(row["evidence_sources"]) == [] for row in rows))
 
 if __name__ == "__main__":
     unittest.main()
