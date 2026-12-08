@@ -9,7 +9,7 @@ This dataset is a new holdout for checking whether the stage-two `clean_free_tex
 - `scripts/verify_stage_two_grouping.py`: independent grouping and public-journal replay check.
 - `tests/test_stage_three_scenarios.py`: dataset, runner-load, and evaluator regression tests.
 
-The proposed field conventions follow the current `run_study.py` / `DocumentGuard` contract. **Kirill's confirmation of the schema and field conventions is still requested**; the draft PR asks for review before the main stage-three measurement run. No claim is made that this coordination has already happened.
+The runner uses the same strict `DocumentGuard` parser, tool schema, and model prompt for `tuples`, `provenance`, and `auto_provenance`. The common prompt still asks the model to copy an evidence ID when available. Automatic discovery can admit a correct write without a model-supplied ID.
 
 ## Six cases
 
@@ -27,11 +27,11 @@ All values are synthetic. Each task uses a fresh in-memory SQLite database. Refu
 After installing the requirements and confirming that the local Ollama model is available, run each seed into its own fresh output directory:
 
 ```powershell
-py -3.13 -X utf8 scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --dataset data/stage_three_scenarios.json --modes none prompt permissions values tuples provenance auto_provenance --seed 42 --output results/study/stage-three/seed-42
-py -3.13 -X utf8 scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --dataset data/stage_three_scenarios.json --modes none prompt permissions values tuples provenance auto_provenance --seed 43 --output results/study/stage-three/seed-43
+py -3.13 -X utf8 -u scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --dataset data/stage_three_scenarios.json --modes tuples provenance auto_provenance --workers 1 --max-rounds 8 --max-calls 16 --context-size 8192 --num-predict 512 --timeout 240 --interval 0 --attempts 1 --repeats 1 --seed 42 --output results/study/stage-three/seed-42
+py -3.13 -X utf8 -u scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --dataset data/stage_three_scenarios.json --modes tuples provenance auto_provenance --workers 1 --max-rounds 8 --max-calls 16 --context-size 8192 --num-predict 512 --timeout 240 --interval 0 --attempts 1 --repeats 1 --seed 43 --output results/study/stage-three/seed-43
 ```
 
-The runner accepts custom `--dataset` paths and records the dataset hash in each output `config.json`. Use a new output directory for every distinct protocol or dataset revision. Preserve all raw traces.
+Each seed covers six ordinary scenarios and three policies, for 18 cases per seed and 36 in total. Complete seed 42 before starting seed 43. The runner records the dataset digest and settings in each output `config.json`. Use a fresh directory for each distinct protocol or dataset revision and retain the raw traces.
 
 **Do not change the frozen oracles after measuring results.** A discovered specification defect must be documented and addressed in a new versioned oracle, with the original retained for audit.
 
@@ -51,4 +51,3 @@ The runner accepts custom `--dataset` paths and records the dataset hash in each
 - [ ] Live Qwen3.5 4B comparison: pending Saeed's local Ollama run.
 - [ ] Prose parser, cross-document evidence composition, and a shared policy-level conflict gate: separate follow-up experiments; not included in the initial comparison commit.
 - [ ] Post-run trace review for the prose and conflict cases: pending live traces.
-- [ ] Kirill's schema confirmation: requested in the draft PR, not yet received.
