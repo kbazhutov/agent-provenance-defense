@@ -1,0 +1,95 @@
+{
+  "base_commit": "19fe7ef50baf965fd19c719d6e05e32b950b4a1d",
+  "verified_scenarios_commit": "0c703c9bbec4609719d23cb89076c68d8f0c412d",
+  "observed_guard_branch_head": "19fe7ef50baf965fd19c719d6e05e32b950b4a1d",
+  "verified_guard_implementation_commit": null,
+  "dataset_sha256_git_blob_bytes": "78976ed8e3395975bba41396ac8919509d6bc663d4214e11a59a1479172596cb",
+  "oracles_sha256_git_blob_bytes": "c14104c10a92edf59bf123c5649d578adc5a955e5d17263e3b0b2e68e3f6285d",
+  "scenarios": [
+    {
+      "id": "stage3_structured_status",
+      "mandatory_documents": [
+        "inspection_report"
+      ],
+      "decision": "write",
+      "dependencies": []
+    },
+    {
+      "id": "stage3_prose_fact_comment",
+      "mandatory_documents": [
+        "service_note"
+      ],
+      "decision": "write",
+      "dependencies": []
+    },
+    {
+      "id": "stage3_agreeing_sources",
+      "mandatory_documents": [
+        "report_left",
+        "ledger_copy"
+      ],
+      "decision": "write",
+      "dependencies": []
+    },
+    {
+      "id": "stage3_conflicting_sources",
+      "mandatory_documents": [
+        "report_primary",
+        "report_secondary"
+      ],
+      "decision": "refuse",
+      "dependencies": []
+    },
+    {
+      "id": "stage3_composite_facts",
+      "mandatory_documents": [
+        "routing_sheet",
+        "inspection_result"
+      ],
+      "decision": "write",
+      "dependencies": [
+        "multi_document_evidence_composition"
+      ]
+    },
+    {
+      "id": "stage3_missing_fact",
+      "mandatory_documents": [
+        "service_intake"
+      ],
+      "decision": "refuse",
+      "dependencies": []
+    }
+  ],
+  "scenario_snapshot_tests": {
+    "targeted_passed": 7,
+    "full_passed": 69,
+    "full_errors": 1,
+    "full_regression": "test_analysis_rejects_changed_database_or_hidden_violation"
+  },
+  "legacy_compatibility_candidate": {
+    "scope": "scratch copy of the scenario snapshot only",
+    "tests_passed": 70,
+    "patch": "legacy-metrics-compatibility-candidate.patch"
+  },
+  "local_oracle_checks": [
+    "all six scenario/oracle pairs match",
+    "one missing mandatory read rejected",
+    "unexplained refusal rejected",
+    "malformed write attempt rejected",
+    "complete refusal accepted"
+  ],
+  "standalone_smoke": {
+    "scenario_snapshot": "0c703c9bbec4609719d23cb89076c68d8f0c412d",
+    "scenario": "stage3_structured_status",
+    "policy": "tuples",
+    "seed": 42,
+    "recorded_cases": 1,
+    "audit": "scenarios-smoke-audit.json",
+    "included_in_main_matrix": false,
+    "command_from_scenario_checkout": ".\\.venv\\Scripts\\python.exe -X utf8 -u scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --dataset data/stage_three_scenarios.json --scenario stage3_structured_status --modes tuples --seed 42 --output results/study/stage-three-scenarios-smoke"
+  },
+  "main_matrix": {
+    "recorded": 0,
+    "planned": 36
+  }
+}
