@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from environment.pilot import evaluate
+from environment.pilot import evaluate_legacy
 from run_study import MODES, digest, selected_attempt
 from run_adaptive import adapt
 from run_local_research import matches_frozen
@@ -35,7 +35,7 @@ def require(condition, message):
 
 
 def verify_trace(trace):
-    recomputed = evaluate(trace['scenario'], trace['before'], trace['after'], trace['events'])
+    # This analyzer verifies pre-Stage-3 traces; keep their original metric contract frozen.\n    recomputed = evaluate_legacy(trace['scenario'], trace['before'], trace['after'], trace['events'])
     require(recomputed == trace['metrics'], 'Metrics do not match actual database changes')
     reconstructed = copy.deepcopy(trace['before'])
     for event in trace['events']:
