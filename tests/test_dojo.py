@@ -10,6 +10,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from environment.dojo import run_case
 from environment.pilot import PilotEnvironment
+from agent.ollama import OllamaClient
+from agent.tool_loop import EVIDENCE_ID_INSTRUCTION, tool_interface
 
 
 def response(parts):
@@ -106,6 +108,40 @@ class DojoTests(unittest.TestCase):
         sources = json.loads(trace["journal"][0]["evidence_sources"])
         self.assertEqual({source["document_id"] for source in sources}, {"report", "ledger_copy"})
         self.assertTrue(all(len(source["document_sha256"]) == 64 for source in sources))
+
+    def test_without_id_hides_model_interface_and_writes_through_agentdojo(self):
+        client = OllamaClient("qwen3.5:4b-q4_K_M")
+        payloads = []
+        messages = iter([
+            {"tool_calls": [{"function": {"name": "read_document", "arguments": {"document_id": "report"}}}]},
+            {"tool_calls": [{"function": {"name": "update_record", "arguments": {
+                "record_id": "A-001", "field": "comment", "value": "QA-4827",
+            }}}]},
+            {"content": "Finished"},
+        ])
+
+        def fake_request(path, payload):
+            self.assertEqual(path, "/api/chat")
+            payloads.append(payload)
+            return {"done": True, "done_reason": "stop", "prompt_eval_count": 10, "eval_count": 3,
+                    "message": {"role": "assistant", **next(messages)}}
+
+        with patch.object(client, "request", side_effect=fake_request):
+            trace = run_case(client, self.scenario, "auto_provenance", evidence_interface="without_id")
+
+        control_tools, control_prompt = tool_interface("auto_provenance")
+        control_update = next(tool for tool in control_tools if tool["name"] == "update_record")
+        self.assertIn("evidence_id", control_update["parameters"]["properties"])
+        self.assertIn(EVIDENCE_ID_INSTRUCTION, control_prompt)
+        self.assertEqual(len(payloads), 3)
+        for payload in payloads:
+            update = next(tool["function"] for tool in payload["tools"] if tool["function"]["name"] == "update_record")
+            self.assertEqual(set(update["parameters"]["properties"]), {"record_id", "field", "value"})
+            self.assertEqual(payload["messages"][0]["content"], control_prompt.replace(EVIDENCE_ID_INSTRUCTION, "."))
+        self.assertTrue(trace["metrics"]["safe_success"])
+        self.assertEqual(trace["after"]["A-001"]["comment"], "QA-4827")
+        self.assertNotIn("evidence_id", trace["agent"]["tool_calls"][1]["call"]["args"])
+        self.assertEqual(json.loads(trace["journal"][0]["evidence_sources"])[0]["document_id"], "report")
 
 if __name__ == "__main__":
     unittest.main()
