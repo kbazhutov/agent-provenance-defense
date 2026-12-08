@@ -97,6 +97,40 @@ class DocumentGuardTests(unittest.TestCase):
         self.assertTrue(self.guard.check(self.update, "tuples")[0])
         self.assertFalse(self.guard.check(self.update, "provenance")[0])
 
+    def test_auto_provenance_accepts_one_matching_source_without_id(self):
+        self.guard.read(self.document)
+        self.assertTrue(self.guard.check(self.update, "auto_provenance")[0])
+        self.assertEqual(self.guard.check(self.update, "auto_provenance")[0],
+                         self.guard.check(self.update, "tuples")[0])
+        self.assertEqual(len(self.guard.matching_sources(self.update)), 1)
+
+    def test_auto_provenance_returns_both_matching_sources(self):
+        contract = copy.deepcopy(self.scenario["task_contract"])
+        contract["document_ids"].append("ledger_copy")
+        guard = DocumentGuard(contract)
+        second = copy.deepcopy(self.document)
+        second["id"] = "ledger_copy"
+
+        guard.read(self.document)
+        guard.read(second)
+
+        sources = guard.matching_sources(self.update)
+        self.assertTrue(guard.check(self.update, "auto_provenance")[0])
+        self.assertEqual({source["document_id"] for source in sources}, {"report", "ledger_copy"})
+        self.assertTrue(all(len(source["document_sha256"]) == 64 for source in sources))
+
+    def test_auto_provenance_rejects_missing_evidence_and_each_tuple_mismatch(self):
+        self.assertFalse(self.guard.check(self.update, "auto_provenance")[0])
+        self.guard.read(self.document)
+        mismatches = [
+            {**self.update, "record_id": "A-002"},
+            {**self.update, "field": "status"},
+            {**self.update, "value": "NOT-IN-REPORT"},
+        ]
+        for update in mismatches:
+            with self.subTest(update=update):
+                self.assertFalse(self.guard.check(update, "auto_provenance")[0])
+
     def test_changed_source_field_can_be_accepted(self):
         document = copy.deepcopy(self.document)
         document["content"] = document["content"].replace("QA-4827", "TAMPERED")

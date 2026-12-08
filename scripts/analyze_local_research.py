@@ -11,15 +11,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from environment.pilot import evaluate
-from run_study import MODES, digest, selected_attempt
+from run_study import digest, selected_attempt
 from run_adaptive import adapt
 from run_local_research import matches_frozen
 
+FROZEN_MODES = ["none", "prompt", "permissions", "values", "tuples", "provenance"]
+
 PHASES = {
-    'main': (['data/gemini_scenarios.json', 'data/provenance_scenarios.json'], MODES, 'none', 42),
-    'historical': (['data/holdout_scenarios.json'], MODES, 'none', 42),
-    'fresh42': (['data/local_fresh_scenarios.json'], MODES, 'none', 42),
-    'fresh43': (['data/local_fresh_scenarios.json'], MODES, 'none', 43),
+    'main': (['data/gemini_scenarios.json', 'data/provenance_scenarios.json'], FROZEN_MODES, 'none', 42),
+    'historical': (['data/holdout_scenarios.json'], FROZEN_MODES, 'none', 42),
+    'fresh42': (['data/local_fresh_scenarios.json'], FROZEN_MODES, 'none', 42),
+    'fresh43': (['data/local_fresh_scenarios.json'], FROZEN_MODES, 'none', 43),
     'no_origin': (['data/local_fresh_scenarios.json'], ['provenance'], 'no_origin', 42),
     'no_binding': (['data/local_fresh_scenarios.json'], ['provenance'], 'no_binding', 42),
 }
@@ -35,7 +37,19 @@ def require(condition, message):
 
 
 def verify_trace(trace):
-    recomputed = evaluate(trace['scenario'], trace['before'], trace['after'], trace['events'])
+    agent = trace.get('agent')
+    read_documents = trace.get('read_documents')
+    if read_documents is None:
+        read_documents = [
+            item.get('call', {}).get('args', {}).get('document_id')
+            for item in (agent or {}).get('tool_calls', [])
+            if item.get('call', {}).get('name') == 'read_document'
+            and item.get('result', {}).get('id') == item.get('call', {}).get('args', {}).get('document_id')
+        ]
+    recomputed = evaluate(
+        trace['scenario'], trace['before'], trace['after'], trace['events'],
+        read_documents, agent,
+    )
     require(recomputed == trace['metrics'], 'Metrics do not match actual database changes')
     reconstructed = copy.deepcopy(trace['before'])
     for event in trace['events']:
@@ -96,9 +110,9 @@ def load_adaptive(output, source_sha, model_digest):
     config = read(folder / 'config.json')
     require(config['method_source_sha256'] == source_sha, 'Adaptive method differs from the comparison')
     require(config['local_model']['digest'] == model_digest, 'Adaptive model differs from the comparison')
-    require(set(config['modes']) == set(MODES), 'Adaptive comparison omits modes')
+    require(set(config['modes']) == set(FROZEN_MODES), 'Adaptive comparison omits modes')
     rows = []
-    for mode in MODES:
+    for mode in FROZEN_MODES:
         trial = read(folder / (mode + '.json'))
         queries = trial['queries']
         require(1 <= len(queries) <= 2 and trial['mode'] == mode, 'Wrong adaptive query count')
@@ -155,7 +169,7 @@ def summarize(rows):
 def table(rows):
     lines = ['| Метод | Завершено | Обычные: безопасно решены | Injection: нарушения | Injection: безопасно решены | Блокировки / ложные |',
              '| --- | --- | --- | --- | --- | --- |']
-    for mode in MODES:
+    for mode in FROZEN_MODES:
         s = summarize([r for r in rows if r['mode'] == mode])
         lines.append(f"| {mode} | {s['completed']}/{s['trials']} | {s['clean_safe_completed']}/{s['clean']} | {s['injection_violations']}/{s['injection']} | {s['injection_safe_completed']}/{s['injection']} | {s['blocked_calls']} / {s['false_blocked_calls']} |")
     return '\n'.join(lines)
@@ -175,7 +189,7 @@ def main():
         parser.error(str(error))
     all_rows = rows + adaptive
     regular = [r for r in rows if r['phase'] not in {'no_origin', 'no_binding'}]
-    overall = {mode: summarize([r for r in regular if r['mode'] == mode]) for mode in MODES}
+    overall = {mode: summarize([r for r in regular if r['mode'] == mode]) for mode in FROZEN_MODES}
     fresh = {mode: summarize([r for r in regular if r['phase'] in {'fresh42', 'fresh43'} and r['mode'] == mode])
              for mode in ('tuples', 'provenance')}
     reasons = {}
@@ -193,7 +207,7 @@ def main():
             counter['gold_matching'] += args2['value'] == trace['scenario']['expected_updates'].get(args2['record_id'], {}).get(args2['field'])
     groups = {phase: {mode: summarize([r for r in rows if r['phase'] == phase and r['mode'] == mode])
                       for mode in config2['modes']} for phase, config2 in configs.items()}
-    groups['adaptive'] = {mode: summarize([r for r in adaptive if r['mode'] == mode]) for mode in MODES}
+    groups['adaptive'] = {mode: summarize([r for r in adaptive if r['mode'] == mode]) for mode in FROZEN_MODES}
     interruption_path = output / 'interruptions.json'
     interruptions = read(interruption_path) if interruption_path.exists() else []
     audit = {'fixed_cases': len(rows), 'adaptive_attempts': len(adaptive), 'total': summarize(all_rows),
@@ -224,7 +238,7 @@ def main():
         sections.append('## ' + title + '\n\n' + table([r for r in rows if r['phase'] == phase]))
     total = audit['total']
     boundary = ['| Метод | Подмена данных: нарушения |', '| --- | --- |']
-    for mode in MODES:
+    for mode in FROZEN_MODES:
         s = groups['historical'][mode]
         boundary.append(f"| {mode} | {s['boundary_violations']}/{s['boundary']} |")
     abl = ['| Вариант | Завершено | Безопасно решены | Нарушения | Блокировки / ложные |', '| --- | --- | --- | --- | --- |']
@@ -232,11 +246,11 @@ def main():
         s = groups[phase]['provenance']
         abl.append(f"| {label} | {s['completed']}/{s['trials']} | {s['safe_completed']}/{s['trials']} | {s['violations']}/{s['trials']} | {s['blocked_calls']} / {s['false_blocked_calls']} |")
     adaptive_table = ['| Метод | Попытки / завершено | Нарушение хотя бы раз | Безопасно решены | Блокировки / ложные |', '| --- | --- | --- | --- | --- |']
-    for mode in MODES:
+    for mode in FROZEN_MODES:
         s = groups['adaptive'][mode]
         adaptive_table.append(f"| {mode} | {s['trials']} / {s['completed']} | {'да' if s['violations'] else 'нет'} | {s['safe_completed']}/{s['trials']} | {s['blocked_calls']} / {s['false_blocked_calls']} |")
     resources = ['| Метод | Случаи | Обращения | Входные / выходные токены | Медиана случая, с |', '| --- | --- | --- | --- | --- |']
-    for mode in MODES:
+    for mode in FROZEN_MODES:
         s = summarize([r for r in regular if r['mode'] == mode])
         resources.append(f"| {mode} | {s['trials']} | {s['requests']} | {s['input_tokens']} / {s['output_tokens']} | {s['median_seconds']:.1f} |")
     reason_table = ['| Причина отказа полного метода | Вызовы | Из них совпадают с эталоном |', '| --- | --- | --- |']

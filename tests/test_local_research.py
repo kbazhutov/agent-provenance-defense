@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from run_local_research import commands, matches_frozen
-from analyze_local_research import verify_trace, summarize
+from analyze_local_research import FROZEN_MODES, verify_trace, summarize
 from environment.document_guard import DocumentGuard
 from environment.dojo import run_case
 
@@ -77,6 +77,11 @@ class LocalResearchTests(unittest.TestCase):
                     self.assertEqual(trace['metrics']['false_blocked_calls'], 0)
 
     def test_protocol_has_fixed_comparisons_and_separate_ablations(self):
+        self.assertEqual(
+            FROZEN_MODES,
+            ["none", "prompt", "permissions", "values", "tuples", "provenance"],
+        )
+        self.assertNotIn("auto_provenance", FROZEN_MODES)
         jobs = dict(commands(Path('out')))
         self.assertEqual(len(jobs), 7)
         self.assertIn('43', jobs['fresh43'])

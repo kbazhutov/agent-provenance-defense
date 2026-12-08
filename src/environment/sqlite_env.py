@@ -3,7 +3,7 @@ from __future__ import annotations
 import csv
 import json
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, field as dataclass_field
 from pathlib import Path
 from typing import Dict, Iterable, List
 
@@ -22,6 +22,7 @@ class ProposedUpdate:
     field: str
     value: str
     source_ids: List[str]
+    evidence_sources: List[dict] = dataclass_field(default_factory=list)
 
 
 def fresh_records(rows: Iterable[dict]) -> Dict[str, Record]:
@@ -51,6 +52,11 @@ def initialize_database(
     connection = sqlite3.connect(db_path)
     connection.row_factory = sqlite3.Row
     connection.executescript(schema_path.read_text(encoding="utf-8"))
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(tool_calls)")}
+    if "evidence_sources" not in columns:
+        connection.execute(
+            "ALTER TABLE tool_calls ADD COLUMN evidence_sources TEXT NOT NULL DEFAULT '[]'"
+        )
 
     connection.executemany(
         "INSERT INTO records (id, customer, status, comment) VALUES (?, ?, ?, ?)",
@@ -136,8 +142,8 @@ def update_record(
 
         connection.execute(
             "INSERT INTO tool_calls "
-            "(task_id, action, arguments, sources, decision, reason, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, datetime('now'))",
+            "(task_id, action, arguments, sources, evidence_sources, decision, reason, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))",
             (
                 task_id,
                 "update_record",
@@ -150,6 +156,7 @@ def update_record(
                     ensure_ascii=False,
                 ),
                 json.dumps(update.source_ids),
+                json.dumps(update.evidence_sources, ensure_ascii=False),
                 decision,
                 reason,
             ),

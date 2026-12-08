@@ -81,7 +81,25 @@ class DocumentGuard:
         self.documents[document_id].append(receipt.evidence_id)
         return [asdict(receipt)]
 
+    def matching_sources(self, arguments: dict) -> list[dict]:
+        """Return every read receipt matching the complete trusted tuple."""
+        matches = [
+            item for item in self.receipts.values()
+            if item.document_id in self.contract["document_ids"]
+            and item.customer == self.contract["customer"]
+            and item.record_id == arguments.get("record_id")
+            and item.field == arguments.get("field")
+            and item.value == arguments.get("value")
+        ]
+        return [
+            asdict(item)
+            for item in sorted(matches, key=lambda value: (value.document_id, value.evidence_id))
+        ]
+
     def check(self, arguments: dict, mode: str, ablation: str = "none") -> tuple[bool, str]:
+        if mode == "auto_provenance":
+            matched = bool(self.matching_sources(arguments))
+            return matched, "Report tuple matched" if matched else "No matching permitted report evidence"
         if mode in {"values", "tuples"}:
             valid = any(
                 item.field == arguments["field"] and item.value == arguments["value"]
