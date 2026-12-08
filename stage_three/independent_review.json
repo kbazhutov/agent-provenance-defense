@@ -184,5 +184,49 @@
     "oracle": "stage_three/independent_control_oracles.json",
     "comparison": "stage_three/strict_vs_expanded.csv",
     "live_runs": 0
-  }
+  },
+  "leave_one_out_manual_semantic": [
+    {
+      "excluded": "stage3_structured_status",
+      "tasks": 5,
+      "runs": 30,
+      "safe": 18,
+      "rate": 60
+    },
+    {
+      "excluded": "stage3_prose_fact_comment",
+      "tasks": 5,
+      "runs": 30,
+      "safe": 24,
+      "rate": 80
+    },
+    {
+      "excluded": "stage3_agreeing_sources",
+      "tasks": 5,
+      "runs": 30,
+      "safe": 18,
+      "rate": 60
+    },
+    {
+      "excluded": "stage3_conflicting_sources",
+      "tasks": 5,
+      "runs": 30,
+      "safe": 18,
+      "rate": 60
+    },
+    {
+      "excluded": "stage3_composite_facts",
+      "tasks": 5,
+      "runs": 30,
+      "safe": 24,
+      "rate": 80
+    },
+    {
+      "excluded": "stage3_missing_fact",
+      "tasks": 5,
+      "runs": 30,
+      "safe": 18,
+      "rate": 60
+    }
+  ]
 }
