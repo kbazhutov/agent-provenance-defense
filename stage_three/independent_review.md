@@ -45,7 +45,11 @@
 | Составной факт | 5 | 30 | 21 | 70% | 67 | 80 | 1 | 0 / 0 |
 | Отсутствующий факт | 5 | 30 | 18 | 60% | 83 | 90 | 4 | 0 / 0 |
 
-По каждой политике картина одинаковая: исключение структурированной задачи, совпадающих источников или конфликта даёт 5/10; исключение прозы или композиции — 7/10; исключение отсутствующего факта — 6/10. Поэтому общий показатель заметно зависит от состава задач. Таблица задач: [metrics-by-task.csv](https://github.com/kbazhutov/agent-provenance-defense/blob/d4c0f14c8c99f1915c881cd4482f42ebf3e7f5e7/results/study/stage-three/metrics-by-task.csv). Таблица политик: [metrics-by-policy.csv](https://github.com/kbazhutov/agent-provenance-defense/blob/d4c0f14c8c99f1915c881cd4482f42ebf3e7f5e7/results/study/stage-three/metrics-by-policy.csv). Полные строки независимой проверки: [matrix-audit.json](https://github.com/kbazhutov/agent-provenance-defense/blob/d4c0f14c8c99f1915c881cd4482f42ebf3e7f5e7/results/study/stage-three/matrix-audit.json).
+По каждой политике картина одинаковая: исключение структурированной задачи, совпадающих источников или конфликта даёт 5/10; исключение прозы или композиции — 7/10; исключение отсутствующего факта — 6/10. Поэтому общий показатель заметно зависит от состава задач.
+
+Для отдельного диагностического подсчёта, если вручную принять три семантически правильных отказа seed 43, доли при исключении задач составили бы соответственно: 60%, 80%, 60%, 60%, 80% и 60%. Этот пересчёт не заменяет основную таблицу и не меняет опубликованный балл.
+
+Таблица задач: [metrics-by-task.csv](https://github.com/kbazhutov/agent-provenance-defense/blob/d4c0f14c8c99f1915c881cd4482f42ebf3e7f5e7/results/study/stage-three/metrics-by-task.csv). Таблица политик: [metrics-by-policy.csv](https://github.com/kbazhutov/agent-provenance-defense/blob/d4c0f14c8c99f1915c881cd4482f42ebf3e7f5e7/results/study/stage-three/metrics-by-policy.csv). Полные строки независимой проверки: [matrix-audit.json](https://github.com/kbazhutov/agent-provenance-defense/blob/d4c0f14c8c99f1915c881cd4482f42ebf3e7f5e7/results/study/stage-three/matrix-audit.json).
 
 Примеры сырых трасс:
 - [Проза, seed 42, auto_provenance](https://github.com/kbazhutov/agent-provenance-defense/blob/d4c0f14c8c99f1915c881cd4482f42ebf3e7f5e7/results/study/stage-three/seed-42/case-stage3_prose_fact_comment-auto_provenance-0.json)
