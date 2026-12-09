@@ -12,6 +12,8 @@ private/
 CONTINUE_LOCAL.md
 models/
 runtime/
+/output/
+/tmp/
 .ollama/
 *.gguf
 *.safetensors

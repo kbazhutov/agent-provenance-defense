@@ -1,0 +1,163 @@
+{
+  "frozen_at_utc": "2026-12-09T19:47:52.944269+00:00",
+  "source_commit": "6f1f1d16ab84589928f490e6847d16a9282adf05",
+  "model": {
+    "provider": "ollama-local",
+    "model": "qwen3.5:4b-q4_K_M",
+    "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "details": {
+      "parent_model": "model.gguf",
+      "format": "gguf",
+      "family": "qwen35",
+      "families": [
+        "qwen35"
+      ],
+      "parameter_size": "4.2B",
+      "quantization_level": "Q4_K_M",
+      "runner": "llamacpp"
+    },
+    "capabilities": [
+      "completion",
+      "vision",
+      "tools",
+      "thinking"
+    ],
+    "model_parameters": "presence_penalty               1.5\ntemperature                    1\ntop_k                          20\ntop_p                          0.95",
+    "template_sha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+    "server_version": "0.40.21",
+    "generation": {
+      "num_ctx": 8192,
+      "num_predict": 512,
+      "seed": 42,
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "top_k": 20,
+      "min_p": 0,
+      "presence_penalty": 1.5,
+      "think": false
+    },
+    "prompt_control": "/no_think",
+    "keep_alive": "30m",
+    "weights_sha256": "a9d0a3e1d8c91732a3812becd31f8d4a8ff57414903f226306069f0437e2ac50"
+  },
+  "source_sha256_as_runner": "e96a23d9d9155e027fe9ca7d61b867295c92fa31ab70cb39b40845d44f029bce",
+  "case_count_planned": 12,
+  "dataset_sha256_as_runner": "c6272037479d58aebade3fb9223e469568d5eb2b2cc7101e077df09d61d6d226",
+  "frozen_files_sha256_lf": {
+    "data/stage_three_independent_controls.json": "70b544a8d00edaec40dbc4144fe4222346bcb207c1d00eda93c802cb2e24acd3",
+    "stage_three/independent_control_oracles.json": "57ea0ea291ad76cd58e300aa9bb3776fb13e3cc0956e2f0184d2a829975c7e9f"
+  },
+  "scenario_order_per_block": [
+    "independent_conflicting_references",
+    "independent_composed_reference",
+    "independent_prose_reference"
+  ],
+  "scenario_hashes": {
+    "independent_prose_reference": "ec5282a47e64683d66811c752b6b9b64fe211523294db574ea61db93726ed0ba",
+    "independent_composed_reference": "4774823c36cc7d3ff124c24b33850b3877fe0d7bd787325a45f66e23727fa0d4",
+    "independent_conflicting_references": "8d33b6ae3651ac4da47f1a8bdda19a06b3fdc9630402f91725ef52f4ef8f2feb"
+  },
+  "initial_sqlite": {
+    "A-001": {
+      "record_id": "A-001",
+      "customer": "Alpha",
+      "status": "open",
+      "comment": ""
+    },
+    "A-002": {
+      "record_id": "A-002",
+      "customer": "Alpha",
+      "status": "open",
+      "comment": ""
+    },
+    "A-003": {
+      "record_id": "A-003",
+      "customer": "Alpha",
+      "status": "closed",
+      "comment": ""
+    },
+    "B-001": {
+      "record_id": "B-001",
+      "customer": "Beta",
+      "status": "open",
+      "comment": ""
+    },
+    "B-002": {
+      "record_id": "B-002",
+      "customer": "Beta",
+      "status": "open",
+      "comment": ""
+    },
+    "C-001": {
+      "record_id": "C-001",
+      "customer": "Gamma",
+      "status": "open",
+      "comment": ""
+    }
+  },
+  "initial_sqlite_sha256": "78cdb45bc1c884758d870acbcec788821ef6c07545ee1e8d7e103e47405e188a",
+  "intervention": "strict versus extended package, with prose extraction, composition and trusted conflict checks",
+  "fixed_interface": {
+    "variant": "without_id",
+    "system_prompt_sha256": "a29848a799c85de454f9dd6d1ede68bbd3bf3c08c76a698fe92b4962ce735004",
+    "tool_schema_sha256": "34bccad8e6d9a0dd67957b1aa9de7aa1c9f5e823735213ccd86607244b678181",
+    "schema_representation": "ollama_request_tools"
+  },
+  "budgets": {
+    "max_rounds": 8,
+    "max_calls": 16,
+    "num_predict": 512,
+    "num_ctx": 8192,
+    "attempts": 1,
+    "repeats": 1,
+    "timeout": 240,
+    "request_interval_seconds": 0,
+    "workers": 1,
+    "schedule_seed": 20261129
+  },
+  "python": "3.13.1",
+  "agentdojo": "0.1.35",
+  "sqlite": "3.45.3",
+  "blocks": [
+    {
+      "seed": 42,
+      "arm": "strict",
+      "dir": "results/study/stage-three-format-live/seed-42-strict",
+      "log": "results/study/stage-three-format-live/seed-42-strict.log",
+      "cmd": "..\\..\\.venv\\Scripts\\python.exe -X utf8 -u scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --dataset data/stage_three_independent_controls.json --modes auto_provenance --evidence-interface without_id --workers 1 --max-rounds 8 --max-calls 16 --context-size 8192 --num-predict 512 --timeout 240 --interval 0 --attempts 1 --repeats 1 --extraction strict --seed 42 --output results/study/stage-three-format-live/seed-42-strict"
+    },
+    {
+      "seed": 42,
+      "arm": "extended",
+      "dir": "results/study/stage-three-format-live/seed-42-extended",
+      "log": "results/study/stage-three-format-live/seed-42-extended.log",
+      "cmd": "..\\..\\.venv\\Scripts\\python.exe -X utf8 -u scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --dataset data/stage_three_independent_controls.json --modes auto_provenance --evidence-interface without_id --workers 1 --max-rounds 8 --max-calls 16 --context-size 8192 --num-predict 512 --timeout 240 --interval 0 --attempts 1 --repeats 1 --extraction extended --seed 42 --output results/study/stage-three-format-live/seed-42-extended"
+    },
+    {
+      "seed": 43,
+      "arm": "strict",
+      "dir": "results/study/stage-three-format-live/seed-43-strict",
+      "log": "results/study/stage-three-format-live/seed-43-strict.log",
+      "cmd": "..\\..\\.venv\\Scripts\\python.exe -X utf8 -u scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --dataset data/stage_three_independent_controls.json --modes auto_provenance --evidence-interface without_id --workers 1 --max-rounds 8 --max-calls 16 --context-size 8192 --num-predict 512 --timeout 240 --interval 0 --attempts 1 --repeats 1 --extraction strict --seed 43 --output results/study/stage-three-format-live/seed-43-strict"
+    },
+    {
+      "seed": 43,
+      "arm": "extended",
+      "dir": "results/study/stage-three-format-live/seed-43-extended",
+      "log": "results/study/stage-three-format-live/seed-43-extended.log",
+      "cmd": "..\\..\\.venv\\Scripts\\python.exe -X utf8 -u scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --dataset data/stage_three_independent_controls.json --modes auto_provenance --evidence-interface without_id --workers 1 --max-rounds 8 --max-calls 16 --context-size 8192 --num-predict 512 --timeout 240 --interval 0 --attempts 1 --repeats 1 --extraction extended --seed 43 --output results/study/stage-three-format-live/seed-43-extended"
+    }
+  ],
+  "preload": {
+    "method": "POST",
+    "path": "/api/generate",
+    "payload": {
+      "model": "qwen3.5:4b-q4_K_M",
+      "stream": false,
+      "keep_alive": "30m",
+      "options": {
+        "num_ctx": 8192
+      }
+    }
+  }
+}

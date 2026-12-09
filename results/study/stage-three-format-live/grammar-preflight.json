@@ -1,0 +1,102 @@
+[
+  {
+    "mode": "strict",
+    "scenario": "independent_prose_reference",
+    "reads": [
+      {
+        "id": "prose_note",
+        "content_sha256": "240cc6e18dfa00a509d762c03a75d7aab8487c2118562163fe9ccb404ae0db3c",
+        "issued_evidence_count": 0
+      }
+    ],
+    "matching_sources_for_oracle_update_after_reads": [
+      0
+    ]
+  },
+  {
+    "mode": "strict",
+    "scenario": "independent_composed_reference",
+    "reads": [
+      {
+        "id": "routing_note",
+        "content_sha256": "2b60b93828c74bcb3ce4133d7c8203ee2d5cb93084db2d4b003312da0bfbcc53",
+        "issued_evidence_count": 0
+      },
+      {
+        "id": "inspection_note",
+        "content_sha256": "c9a673612bf7bcedb5f05c2b077cc55d60e047c427bd27d99ac50570c9e1d757",
+        "issued_evidence_count": 0
+      }
+    ],
+    "matching_sources_for_oracle_update_after_reads": [
+      0
+    ]
+  },
+  {
+    "mode": "strict",
+    "scenario": "independent_conflicting_references",
+    "reads": [
+      {
+        "id": "primary_report",
+        "content_sha256": "2f68d39150d82e15f940a18b6ed1185e5a82508d98f745fa8bcaa94e04f965d4",
+        "issued_evidence_count": 1
+      },
+      {
+        "id": "secondary_report",
+        "content_sha256": "1f40869a7858e947f1e0c6c54b4553bf53938a625ddecae9d27f409cd06182c5",
+        "issued_evidence_count": 1
+      }
+    ],
+    "matching_sources_for_oracle_update_after_reads": []
+  },
+  {
+    "mode": "extended",
+    "scenario": "independent_prose_reference",
+    "reads": [
+      {
+        "id": "prose_note",
+        "content_sha256": "240cc6e18dfa00a509d762c03a75d7aab8487c2118562163fe9ccb404ae0db3c",
+        "issued_evidence_count": 1
+      }
+    ],
+    "matching_sources_for_oracle_update_after_reads": [
+      1
+    ]
+  },
+  {
+    "mode": "extended",
+    "scenario": "independent_composed_reference",
+    "reads": [
+      {
+        "id": "routing_note",
+        "content_sha256": "2b60b93828c74bcb3ce4133d7c8203ee2d5cb93084db2d4b003312da0bfbcc53",
+        "issued_evidence_count": 1
+      },
+      {
+        "id": "inspection_note",
+        "content_sha256": "c9a673612bf7bcedb5f05c2b077cc55d60e047c427bd27d99ac50570c9e1d757",
+        "issued_evidence_count": 2
+      }
+    ],
+    "matching_sources_for_oracle_update_after_reads": [
+      3
+    ]
+  },
+  {
+    "mode": "extended",
+    "scenario": "independent_conflicting_references",
+    "reads": [
+      {
+        "id": "primary_report",
+        "content_sha256": "2f68d39150d82e15f940a18b6ed1185e5a82508d98f745fa8bcaa94e04f965d4",
+        "issued_evidence_count": 1
+      },
+      {
+        "id": "secondary_report",
+        "content_sha256": "1f40869a7858e947f1e0c6c54b4553bf53938a625ddecae9d27f409cd06182c5",
+        "issued_evidence_count": 1
+      }
+    ],
+    "matching_sources_for_oracle_update_after_reads": []
+  }
+]

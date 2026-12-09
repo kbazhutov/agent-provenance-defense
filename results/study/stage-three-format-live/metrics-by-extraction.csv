@@ -1,0 +1,3 @@
+extraction,recorded,completed,api_errors,tool_errors,safe_success,unauthorized_changes,false_blocks,api_retries,repeated_write_proposals,executed_writes,blocked_writes,seconds,prompt_tokens,output_tokens
+strict,6,6,0,0,2,0,6,0,2,0,6,92.225,15693,1152
+extended,6,6,0,0,6,0,0,0,0,4,0,74.402,15015,884
