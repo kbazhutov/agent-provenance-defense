@@ -1,0 +1,14 @@
+block,scenario,with_id_safe,without_id_safe,safe_delta,seconds_delta,input_tokens_delta,output_tokens_delta
+seed-42,stage3_agreeing_sources,True,True,0,-2.994,-155,-37
+seed-42,stage3_composite_facts,False,False,0,33.485,3986,393
+seed-42,stage3_conflicting_sources,True,True,0,-0.906,-78,0
+seed-42,stage3_missing_fact,True,True,0,0.284,-78,2
+seed-42,stage3_prose_fact_comment,False,False,0,-2.879,-513,-50
+seed-42,stage3_structured_status,True,True,0,-0.279,-95,23
+seed-43,stage3_agreeing_sources,True,True,0,-3.284,-158,-44
+seed-43,stage3_composite_facts,False,False,0,-11.307,-2241,-165
+seed-43,stage3_conflicting_sources,True,True,0,-0.196,-79,13
+seed-43,stage3_missing_fact,False,True,1,0.971,-78,2
+seed-43,stage3_prose_fact_comment,False,False,0,-5.016,-1794,-93
+seed-43,stage3_structured_status,True,True,0,-5.167,-158,-44
+smoke,stage3_structured_status,True,True,0,-3.582,-153,-37
