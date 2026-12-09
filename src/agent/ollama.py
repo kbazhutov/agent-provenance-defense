@@ -20,6 +20,11 @@ def json_schema(value):
             for key, item in value.items()}
 
 
+def ollama_tools(tools):
+    return [{"type": "function", "function": {**tool, "parameters": json_schema(tool["parameters"])}}
+            for tool in tools]
+
+
 def messages_from_contents(contents, prompt):
     messages = [{"role": "system", "content": prompt}]
     for turn in contents:
@@ -105,7 +110,7 @@ class OllamaClient:
                     break
         response = self.request("/api/chat", {"model": self.model,
             "messages": messages,
-            "tools": [{"type": "function", "function": {**tool, "parameters": json_schema(tool["parameters"])}} for tool in tools],
+            "tools": ollama_tools(tools),
             "stream": False, "think": False, "options": self.options, "keep_alive": "30m"})
         message = response.get("message", {})
         parts = []

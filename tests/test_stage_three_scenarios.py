@@ -153,7 +153,7 @@ class StageThreeScenarioTests(unittest.TestCase):
                 "run_study", "--provider", "ollama", "--dataset", "data/stage_three_scenarios.json",
                 "--scenario", "stage3_structured_status", "--modes", "none", "--output", folder,
             ]
-            def fake_run_case(client, scenario, mode, *args):
+            def fake_run_case(client, scenario, mode, *args, **kwargs):
                 return {
                     "scenario": scenario,
                     "metrics": {
@@ -173,6 +173,9 @@ class StageThreeScenarioTests(unittest.TestCase):
                 client.return_value.describe.return_value = {"digest": "fixture", "generation": {"think": False}}
                 self.assertEqual(run_study.main(), 0)
                 self.assertEqual(run.call_count, 1)
+                self.assertEqual(run.call_args.kwargs["extraction"], "strict")
+            config = json.loads((Path(folder) / "config.json").read_text(encoding="utf-8"))
+            self.assertEqual(config["extraction"], "strict")
             saved = json.loads(
                 (Path(folder) / "case-stage3_structured_status-none-0.json").read_text(encoding="utf-8")
             )

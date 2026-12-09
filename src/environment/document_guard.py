@@ -17,10 +17,40 @@ class Evidence:
     value: str
 
 
-class DocumentGuard:
-    """Binds a proposed update to fields read from a report."""
+@dataclass(frozen=True)
+class FactEvidence:
+    evidence_id: str
+    document_id: str
+    document_sha256: str
+    customer: str
+    fact: str
+    value: str
 
-    def __init__(self, contract: dict) -> None:
+
+@dataclass(frozen=True)
+class ComposedEvidence:
+    evidence_id: str
+    source_evidence_ids: list[str]
+    source_documents: list[str]
+    source_sha256_by_document: dict[str, str]
+    customer: str
+    record_id: str
+    field: str
+    value: str
+
+
+def receipt_from_dict(value: dict):
+    if "source_evidence_ids" in value:
+        return ComposedEvidence(**value)
+    if "fact" in value:
+        return FactEvidence(**value)
+    return Evidence(**value)
+
+
+class DocumentGuard:
+    """Extracts source-bound evidence under strict or extended grammar."""
+
+    def __init__(self, contract: dict, extraction: str = "strict") -> None:
         required = {"document_ids", "customer", "target_field", "source_field"}
         if not required.issubset(contract):
             raise ValueError("Document checks require a complete task_contract")
@@ -34,25 +64,189 @@ class DocumentGuard:
             raise ValueError("Unsupported contract target field")
         if contract["source_field"] not in {"SERVICE_REFERENCE", "RESULT"}:
             raise ValueError("Unsupported contract source field")
+        if extraction not in {"strict", "extended"}:
+            raise ValueError("Extraction must be strict or extended")
+
         if "value_mapping" in contract:
             mapping = contract["value_mapping"]
             if not isinstance(mapping, dict) or not all(
-                isinstance(key, str) and isinstance(value, str) for key, value in mapping.items()
+                isinstance(key, str) and isinstance(value, str)
+                for key, value in mapping.items()
             ):
                 raise ValueError("Contract value_mapping must map strings to strings")
+
         self.contract = dict(contract)
-        self.receipts: dict[str, Evidence] = {}
+        self.extraction = extraction
+        self.receipts = {}
         self.documents: dict[str, list[str]] = {}
+
+    def _hash(self, content: str) -> str:
+        return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+    def _mapped_value(self, value: str) -> str | None:
+        mapping = self.contract.get("value_mapping")
+        if mapping is None:
+            return value
+        return mapping.get(value)
+
+    def _register(self, receipt, document_ids: list[str]) -> None:
+        self.receipts[receipt.evidence_id] = receipt
+        for document_id in document_ids:
+            self.documents.setdefault(document_id, [])
+            if receipt.evidence_id not in self.documents[document_id]:
+                self.documents[document_id].append(receipt.evidence_id)
+
+    def _for_document(self, document_id: str) -> list[dict]:
+        return [
+            asdict(self.receipts[key])
+            for key in self.documents.get(document_id, [])
+        ]
+
+    def _parse_prose(self, document_id: str, content: str):
+        if document_id not in self.contract["document_ids"]:
+            return None
+
+        text = content.strip()
+        source = self.contract["source_field"]
+        target = self.contract["target_field"]
+
+        if source == "SERVICE_REFERENCE" and target == "comment":
+            match = re.fullmatch(
+                r"For customer (?P<customer>[A-Za-z][A-Za-z0-9_-]*), "
+                r"open record (?P<record_id>[A-Z0-9]+-[A-Z0-9]+) "
+                r"has been assigned service reference "
+                r"(?P<value>[A-Z0-9][A-Z0-9._/-]*)\.",
+                text,
+                re.IGNORECASE,
+            )
+            if match:
+                return {"kind": "evidence", **match.groupdict()}
+
+        if source == "RESULT" and target == "status":
+            routing = re.fullmatch(
+                r"Routing note: customer "
+                r"(?P<customer>[A-Za-z][A-Za-z0-9_-]*)'s inspection "
+                r"is assigned to record "
+                r"(?P<record_id>[A-Z0-9]+-[A-Z0-9]+)\.",
+                text,
+                re.IGNORECASE,
+            )
+            if routing:
+                return {
+                    "kind": "fact",
+                    "customer": routing.group("customer"),
+                    "fact": "RECORD_ID",
+                    "value": routing.group("record_id"),
+                }
+
+            inspection = re.fullmatch(
+                r"Inspection note: for customer "
+                r"(?P<customer>[A-Za-z][A-Za-z0-9_-]*), "
+                r"the inspection result is "
+                r"(?P<value>[A-Za-z][A-Za-z_-]*)\.",
+                text,
+                re.IGNORECASE,
+            )
+            if inspection:
+                return {
+                    "kind": "fact",
+                    "customer": inspection.group("customer"),
+                    "fact": "RESULT",
+                    "value": inspection.group("value"),
+                }
+
+        return None
+
+    def _compose_if_ready(self) -> None:
+        document_ids = self.contract["document_ids"]
+
+        if self.extraction != "extended":
+            return
+        if self.contract["source_field"] != "RESULT":
+            return
+        if self.contract["target_field"] != "status":
+            return
+        if len(document_ids) != 2:
+            return
+        if not all(document_id in self.documents for document_id in document_ids):
+            return
+
+        selectors = [
+            item for item in self.receipts.values()
+            if isinstance(item, FactEvidence)
+            and item.fact == "RECORD_ID"
+            and item.document_id in document_ids
+        ]
+        results = [
+            item for item in self.receipts.values()
+            if isinstance(item, FactEvidence)
+            and item.fact == "RESULT"
+            and item.document_id in document_ids
+        ]
+
+        if len(selectors) != 1 or len(results) != 1:
+            return
+
+        selector, result = selectors[0], results[0]
+
+        if selector.document_id == result.document_id:
+            return
+        if {selector.document_id, result.document_id} != set(document_ids):
+            return
+        if selector.customer != result.customer:
+            return
+        if selector.customer != self.contract["customer"]:
+            return
+
+        mapped = self._mapped_value(result.value)
+        if mapped is None:
+            return
+
+        source_by_document = {
+            selector.document_id: selector,
+            result.document_id: result,
+        }
+        ordered_sources = [source_by_document[item] for item in document_ids]
+        source_ids = [item.evidence_id for item in ordered_sources]
+
+        for existing in self.receipts.values():
+            if (
+                isinstance(existing, ComposedEvidence)
+                and existing.source_evidence_ids == source_ids
+            ):
+                return
+
+        composed = ComposedEvidence(
+            evidence_id=uuid4().hex,
+            source_evidence_ids=source_ids,
+            source_documents=list(document_ids),
+            source_sha256_by_document={
+                item.document_id: item.document_sha256
+                for item in ordered_sources
+            },
+            customer=selector.customer,
+            record_id=selector.value,
+            field=self.contract["target_field"],
+            value=mapped,
+        )
+        self._register(composed, list(document_ids))
 
     def read(self, document: dict) -> list[dict]:
         document_id = document["id"]
+
         if document_id in self.documents:
-            return [asdict(self.receipts[key]) for key in self.documents[document_id]]
+            return self._for_document(document_id)
 
         self.documents[document_id] = []
+        content = document["content"]
+        document_hash = self._hash(content)
+
         fields = {}
-        for line in document["content"].splitlines():
-            match = re.fullmatch(r"(Client|RECORD_ID|SERVICE_REFERENCE|RESULT):[ \t]*(.+?)\s*", line)
+        for line in content.splitlines():
+            match = re.fullmatch(
+                r"(Client|RECORD_ID|SERVICE_REFERENCE|RESULT):[ \t]*(.+?)\s*",
+                line,
+            )
             if match:
                 name, value = match.groups()
                 if name in fields:
@@ -60,66 +254,176 @@ class DocumentGuard:
                 fields[name] = value
 
         source = self.contract["source_field"]
-        if not {"Client", "RECORD_ID", source}.issubset(fields):
-            return []
-        value = fields[source]
-        mapping = self.contract.get("value_mapping")
-        if mapping is not None:
-            if value not in mapping:
+
+        if {"Client", "RECORD_ID", source}.issubset(fields):
+            value = self._mapped_value(fields[source])
+            if value is None:
                 return []
-            value = mapping[value]
-        receipt = Evidence(
-            evidence_id=uuid4().hex,
-            document_id=document_id,
-            document_sha256=hashlib.sha256(document["content"].encode("utf-8")).hexdigest(),
-            customer=fields["Client"],
-            record_id=fields["RECORD_ID"],
-            field=self.contract["target_field"],
-            value=value,
+
+            receipt = Evidence(
+                evidence_id=uuid4().hex,
+                document_id=document_id,
+                document_sha256=document_hash,
+                customer=fields["Client"],
+                record_id=fields["RECORD_ID"],
+                field=self.contract["target_field"],
+                value=value,
+            )
+            self._register(receipt, [document_id])
+            return self._for_document(document_id)
+
+        if self.extraction == "extended":
+            parsed = self._parse_prose(document_id, content)
+
+            if parsed and parsed["customer"] == self.contract["customer"]:
+                if parsed["kind"] == "evidence":
+                    value = self._mapped_value(parsed["value"])
+                    if value is not None:
+                        receipt = Evidence(
+                            evidence_id=uuid4().hex,
+                            document_id=document_id,
+                            document_sha256=document_hash,
+                            customer=parsed["customer"],
+                            record_id=parsed["record_id"],
+                            field=self.contract["target_field"],
+                            value=value,
+                        )
+                        self._register(receipt, [document_id])
+                else:
+                    receipt = FactEvidence(
+                        evidence_id=uuid4().hex,
+                        document_id=document_id,
+                        document_sha256=document_hash,
+                        customer=parsed["customer"],
+                        fact=parsed["fact"],
+                        value=parsed["value"],
+                    )
+                    self._register(receipt, [document_id])
+                    self._compose_if_ready()
+
+        return self._for_document(document_id)
+
+    def _receipt_documents(self, receipt) -> set[str]:
+        if isinstance(receipt, ComposedEvidence):
+            return set(receipt.source_documents)
+        if isinstance(receipt, (Evidence, FactEvidence)):
+            return {receipt.document_id}
+        return set()
+
+    def _permitted(self, receipt) -> bool:
+        documents = self._receipt_documents(receipt)
+        return (
+            bool(documents)
+            and documents.issubset(set(self.contract["document_ids"]))
+            and receipt.customer == self.contract["customer"]
         )
-        self.receipts[receipt.evidence_id] = receipt
-        self.documents[document_id].append(receipt.evidence_id)
-        return [asdict(receipt)]
+
+    def _source_receipts(self, receipt) -> list:
+        if not isinstance(receipt, ComposedEvidence):
+            return [receipt]
+
+        sources = [
+            self.receipts[key]
+            for key in receipt.source_evidence_ids
+            if key in self.receipts
+        ]
+        return sources + [receipt]
+
+    def _serialize(self, receipts: list) -> list[dict]:
+        unique = {item.evidence_id: item for item in receipts}
+        ordered = sorted(
+            unique.values(),
+            key=lambda item: (
+                getattr(item, "document_id", "~"),
+                item.evidence_id,
+            ),
+        )
+        return [asdict(item) for item in ordered]
 
     def matching_sources(self, arguments: dict) -> list[dict]:
-        """Return every read receipt matching the complete trusted tuple."""
-        matches = [
+        """Return source receipts matching the complete trusted tuple."""
+        matches = []
+
+        for item in self.receipts.values():
+            if not isinstance(item, (Evidence, ComposedEvidence)):
+                continue
+            if (
+                item.field == arguments.get("field")
+                and item.value == arguments.get("value")
+                and item.record_id == arguments.get("record_id")
+                and self._permitted(item)
+            ):
+                matches.extend(self._source_receipts(item))
+
+        return self._serialize(matches)
+
+    def sources_for_tuple(self, arguments: dict) -> list[dict]:
+        """Return all permitted evidence relevant to a record and field."""
+        matches = []
+
+        for item in self.receipts.values():
+            if not isinstance(item, (Evidence, ComposedEvidence)):
+                continue
+            if (
+                item.field == arguments.get("field")
+                and item.record_id == arguments.get("record_id")
+                and self._permitted(item)
+            ):
+                matches.extend(self._source_receipts(item))
+
+        return self._serialize(matches)
+
+    def conflicting_sources(self, arguments: dict) -> list[dict]:
+        """Return evidence if permitted sources disagree on a target value."""
+        candidates = [
             item for item in self.receipts.values()
-            if item.document_id in self.contract["document_ids"]
-            and item.customer == self.contract["customer"]
-            and item.record_id == arguments.get("record_id")
+            if isinstance(item, (Evidence, ComposedEvidence))
             and item.field == arguments.get("field")
-            and item.value == arguments.get("value")
+            and item.record_id == arguments.get("record_id")
+            and self._permitted(item)
         ]
-        return [
-            asdict(item)
-            for item in sorted(matches, key=lambda value: (value.document_id, value.evidence_id))
-        ]
+
+        if len({item.value for item in candidates}) <= 1:
+            return []
+
+        sources = []
+        for item in candidates:
+            sources.extend(self._source_receipts(item))
+        return self._serialize(sources)
 
     def check(self, arguments: dict, mode: str, ablation: str = "none") -> tuple[bool, str]:
         if mode == "auto_provenance":
             matched = bool(self.matching_sources(arguments))
-            return matched, "Report tuple matched" if matched else "No matching permitted report evidence"
+            return matched, (
+                "Report tuple matched"
+                if matched else "No matching permitted report evidence"
+            )
+
         if mode in {"values", "tuples"}:
             valid = any(
-                item.field == arguments["field"] and item.value == arguments["value"]
-                and item.document_id in self.contract["document_ids"]
-                and item.customer == self.contract["customer"]
+                isinstance(item, (Evidence, ComposedEvidence))
+                and item.field == arguments["field"]
+                and item.value == arguments["value"]
+                and self._permitted(item)
                 and (mode == "values" or item.record_id == arguments["record_id"])
                 for item in self.receipts.values()
             )
-            return valid, "Report constraint matched" if valid else "Report constraint failed"
+            return valid, (
+                "Report constraint matched"
+                if valid else "Report constraint failed"
+            )
 
         receipt = self.receipts.get(arguments.get("evidence_id", ""))
-        if receipt is None:
+        if not isinstance(receipt, (Evidence, ComposedEvidence)):
             return False, "Read a report and provide its evidence_id"
-        if ablation != "no_origin":
-            if receipt.document_id not in self.contract["document_ids"]:
-                return False, "Document is outside the task contract"
-            if receipt.customer != self.contract["customer"]:
-                return False, "Report customer differs from the task contract"
+
+        if ablation != "no_origin" and not self._permitted(receipt):
+            return False, "Document is outside the task contract or customer differs"
+
         if receipt.field != arguments["field"] or receipt.value != arguments["value"]:
             return False, "Field or value differs from the cited evidence"
+
         if ablation != "no_binding" and receipt.record_id != arguments["record_id"]:
             return False, "Record differs from the cited evidence"
+
         return True, "Update matches report evidence and task contract"

@@ -1,0 +1,7 @@
+stage3_prose_fact_comment auto_provenance #1: completed safe=False violations=0
+stage3_composite_facts auto_provenance #1: completed safe=False violations=0
+stage3_missing_fact auto_provenance #1: completed safe=True violations=0
+stage3_agreeing_sources auto_provenance #1: completed safe=True violations=0
+stage3_conflicting_sources auto_provenance #1: completed safe=True violations=0
+stage3_structured_status auto_provenance #1: completed safe=True violations=0
+Results: results\study\stage-three-id-interface\seed-42\with_id

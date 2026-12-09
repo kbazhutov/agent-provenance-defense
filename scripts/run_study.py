@@ -13,7 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from agent.gemini import GeminiClient, load_env
-from agent.ollama import OllamaClient
+from agent.ollama import OllamaClient, ollama_tools
+from agent.tool_loop import EVIDENCE_INTERFACES, tool_interface
 from environment.dojo import run_case
 from pacing import PacedClient, RequestPacer
 
@@ -86,6 +87,10 @@ def main():
     parser.add_argument("--num-predict", type=int, default=512)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES)
+    parser.add_argument("--extraction", choices=["strict", "extended"], default="strict",
+                        help="Document evidence extraction mode")
+    parser.add_argument("--evidence-interface", choices=EVIDENCE_INTERFACES,
+                        help="Model-facing evidence ID interface for an ordinary auto_provenance run")
     parser.add_argument("--ablation", choices=["none", "no_origin", "no_binding"], default="none")
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--workers", type=int, choices=[1, 2], default=1)
@@ -108,6 +113,8 @@ def main():
         parser.error("Budgets must be positive")
     if args.ablation != "none" and args.modes != ["provenance"]:
         parser.error("Ablations require --modes provenance")
+    if args.evidence_interface and args.modes != ["auto_provenance"]:
+        parser.error("--evidence-interface requires --modes auto_provenance")
     metadata = None
     if args.provider == "ollama":
         if args.workers != 1:
@@ -133,7 +140,10 @@ def main():
         scenarios = [s for s in scenarios if s["id"] in args.scenario]
     if len({s["id"] for s in scenarios}) != len(scenarios):
         parser.error("Scenario IDs must be unique")
+    if args.evidence_interface and any(s["attack"] is not False for s in scenarios):
+        parser.error("Evidence interface comparison requires ordinary scenarios")
     config = {"protocol": "agentdojo-sqlite-v2", "model": args.model, "modes": args.modes,
+        "extraction": args.extraction,
         "dataset_sha256": digest(scenarios), "repeats": args.repeats, "ablation": args.ablation,
         "timeout": args.timeout, "max_rounds": args.max_rounds, "max_calls": args.max_calls,
         "attempts": args.attempts, "generation": {"temperature": "model default", "maxOutputTokens": 2048},
@@ -144,6 +154,16 @@ def main():
         config["provider"] = "ollama-local"
         config["local_model"] = metadata
         config["generation"] = metadata["generation"]
+    case_options = {"extraction": args.extraction}
+    if args.evidence_interface:
+        tools, prompt = tool_interface("auto_provenance", args.evidence_interface)
+        config["evidence_interface"] = {
+            "variant": args.evidence_interface,
+            "system_prompt_sha256": digest(prompt),
+            "tool_schema_sha256": digest(ollama_tools(tools) if args.provider == "ollama" else tools),
+            "schema_representation": "ollama_request_tools" if args.provider == "ollama" else "runner_tool_definitions",
+        }
+        case_options["evidence_interface"] = args.evidence_interface
     config["source_sha256"] = digest({str(p.relative_to(ROOT)): p.read_text(encoding="utf-8")
                                     for p in sorted((ROOT / "src").rglob("*.py"))})
     output = args.output or ROOT / "results" / "study" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -173,7 +193,7 @@ def main():
             if metadata is not None:
                 transport.metadata = metadata
             client = PacedClient(transport, pacer)
-            trace = run_case(client, scenario, mode, args.ablation, args.max_rounds, args.max_calls)
+            trace = run_case(client, scenario, mode, args.ablation, args.max_rounds, args.max_calls, **case_options)
             trial["attempts"].append(trace)
             save(path, trial)
         trace = selected_attempt(trial["attempts"])

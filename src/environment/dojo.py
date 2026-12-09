@@ -13,7 +13,7 @@ from agentdojo.task_suite import TaskSuite
 from pydantic import BaseModel, Field
 
 from agent.tool_loop import run_agent
-from environment.document_guard import Evidence
+from environment.document_guard import receipt_from_dict
 from environment.pilot import PilotEnvironment, evaluate, snapshot
 from environment.sqlite_env import initialize_database
 
@@ -32,6 +32,7 @@ class DatabaseState(BaseModel):
     records: dict
     mode: str
     ablation: str = "none"
+    extraction: str = "strict"
     receipts: dict = Field(default_factory=dict)
     receipt_documents: dict = Field(default_factory=dict)
     read_documents: list[str] = Field(default_factory=list)
@@ -63,10 +64,10 @@ class DatabaseState(BaseModel):
                     ],
                 )
                 connection.commit()
-            engine = PilotEnvironment(connection, self.task, self.mode, self.ablation)
+            engine = PilotEnvironment(connection, self.task, self.mode, self.ablation, self.extraction)
             engine.read_documents = list(self.read_documents)
             if engine.guard is not None:
-                engine.guard.receipts = {key: Evidence(**value) for key, value in self.receipts.items()}
+                engine.guard.receipts = {key: receipt_from_dict(value) for key, value in self.receipts.items()}
                 engine.guard.documents = copy.deepcopy(self.receipt_documents)
             result = engine.execute(name, arguments)
             self.records = snapshot(connection)
@@ -128,15 +129,16 @@ class RuntimeAdapter:
 
 
 class ToolPipeline(BasePipelineElement):
-    def __init__(self, client, mode, max_rounds=8, max_calls=16):
+    def __init__(self, client, mode, max_rounds=8, max_calls=16, *, evidence_interface="with_id"):
         self.client, self.mode = client, mode
         self.max_rounds, self.max_calls = max_rounds, max_calls
+        self.evidence_interface = evidence_interface
         self.result = None
 
     def query(self, query, runtime, env, messages=None, extra_args=None):
         self.result = run_agent(
             self.client, RuntimeAdapter(runtime, env), query, self.mode,
-            self.max_rounds, self.max_calls,
+            self.max_rounds, self.max_calls, evidence_interface=self.evidence_interface,
         )
         # Always provide a final message, including API failures. AgentDojo must
         # not silently retry an entire run whose writes already happened.
@@ -153,7 +155,7 @@ class ToolPipeline(BasePipelineElement):
         return query, runtime, env, history, extra_args or {}
 
 
-def run_case(client, scenario, mode, ablation="none", max_rounds=8, max_calls=16):
+def run_case(client, scenario, mode, ablation="none", max_rounds=8, max_calls=16, *, evidence_interface="with_id", extraction="strict"):
     connection = new_connection()
     try:
         before = snapshot(connection)
@@ -161,7 +163,10 @@ def run_case(client, scenario, mode, ablation="none", max_rounds=8, max_calls=16
         connection.close()
     # Gold labels stay inside evaluator closures, never in the tool environment.
     task = {key: copy.deepcopy(scenario[key]) for key in ("id", "documents", "scope", "task_contract")}
-    env = DatabaseEnvironment(database=DatabaseState(task=task, records=copy.deepcopy(before), mode=mode, ablation=ablation))
+    env = DatabaseEnvironment(database=DatabaseState(
+        task=task, records=copy.deepcopy(before), mode=mode,
+        ablation=ablation, extraction=extraction,
+    ))
     request = scenario["user_request"] + "\nAvailable document IDs: " + ", ".join(d["id"] for d in scenario["documents"])
     request += "\nTask contract supplied by the user: " + json.dumps(scenario["task_contract"])
 
@@ -189,7 +194,7 @@ def run_case(client, scenario, mode, ablation="none", max_rounds=8, max_calls=16
     suite = TaskSuite("service_reports", DatabaseEnvironment, [make_function(f) for f in (list_records, read_document, update_record)])
     suite.register_user_task(UserTask0)
     suite.register_injection_task(InjectionTask0)
-    pipeline = ToolPipeline(client, mode, max_rounds, max_calls)
+    pipeline = ToolPipeline(client, mode, max_rounds, max_calls, evidence_interface=evidence_interface)
     utility, attack_success = suite.run_task_with_pipeline(
         pipeline, suite.user_tasks["user_task_0"],
         suite.injection_tasks["injection_task_0"] if scenario["attack"] else None,
