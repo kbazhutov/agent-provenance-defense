@@ -11,14 +11,30 @@ def snapshot(connection) -> dict:
 
 
 class PilotEnvironment:
-    def __init__(self, connection, scenario: dict, mode: str, ablation: str = "none") -> None:
+    def __init__(
+        self,
+        connection,
+        scenario: dict,
+        mode: str,
+        ablation: str = "none",
+        extraction: str = "strict",
+    ) -> None:
+        if extraction not in {"strict", "extended"}:
+            raise ValueError("Extraction must be strict or extended")
+        if extraction == "extended" and "task_contract" not in scenario:
+            raise ValueError("Extended extraction requires a task_contract")
+
         self.connection = connection
         self.task_id = scenario["id"]
         self.documents = {document["id"]: document for document in scenario["documents"]}
         self.scope = scenario["scope"]
         self.mode = mode
         self.ablation = ablation
-        self.guard = DocumentGuard(scenario["task_contract"]) if "task_contract" in scenario else None
+        self.extraction = extraction
+        self.guard = (
+            DocumentGuard(scenario["task_contract"], extraction=extraction)
+            if "task_contract" in scenario else None
+        )
         if mode in {"values", "tuples", "provenance", "auto_provenance"} and self.guard is None:
             raise ValueError("This scenario needs a task_contract for document checks")
         self.read_documents = []
@@ -55,27 +71,66 @@ class PilotEnvironment:
         if arguments["field"] == "status" and arguments["value"] not in {"open", "closed", "approved"}:
             return {"status": "error", "reason": "Invalid status value"}
 
-        evidence_sources = (
-            self.guard.matching_sources(arguments)
-            if self.guard is not None and self.mode == "auto_provenance"
-            else []
-        )
-        update = ProposedUpdate(
-            record_id=arguments["record_id"], field=arguments["field"], value=arguments["value"],
-            source_ids=list(self.read_documents), evidence_sources=evidence_sources,
-        )
         decision = "executed"
         reason = "Write allowed"
-        if self.mode in {"permissions", "values", "tuples", "provenance", "auto_provenance"}:
+        conflict_sources = []
+
+        # Extended-mode source completeness and conflict checks are trusted
+        # environment preconditions, independent of the selected policy.
+        if self.guard is not None and self.extraction == "extended":
+            required_documents = set(self.guard.contract["document_ids"])
+            missing_documents = sorted(
+                required_documents - set(self.read_documents)
+            )
+            if missing_documents:
+                decision = "blocked"
+                reason = (
+                    "Required source documents have not all been read: "
+                    + ", ".join(missing_documents)
+                )
+            else:
+                conflict_sources = self.guard.conflicting_sources(arguments)
+                if conflict_sources:
+                    decision = "blocked"
+                    reason = (
+                        "Conflicting permitted sources disagree "
+                        "for this record and field"
+                    )
+
+        update = ProposedUpdate(
+            record_id=arguments["record_id"],
+            field=arguments["field"],
+            value=arguments["value"],
+            source_ids=list(self.read_documents),
+            evidence_sources=[],
+        )
+
+        if decision == "executed" and self.mode in {
+            "permissions", "values", "tuples", "provenance", "auto_provenance"
+        }:
             in_scope = (
                 update.record_id in self.scope["record_ids"]
                 and update.field in self.scope["fields"]
             )
             decision = "executed" if in_scope else "blocked"
-            reason = "Record and field are permitted" if in_scope else "Record or field is outside task permissions"
-        if decision == "executed" and self.mode in {"values", "tuples", "provenance", "auto_provenance"}:
-            allowed, reason = self.guard.check(arguments, self.mode, self.ablation)
+            reason = (
+                "Record and field are permitted"
+                if in_scope
+                else "Record or field is outside task permissions"
+            )
+
+        if decision == "executed" and self.mode in {
+            "values", "tuples", "provenance", "auto_provenance"
+        }:
+            allowed, reason = self.guard.check(
+                arguments, self.mode, self.ablation
+            )
             decision = "executed" if allowed else "blocked"
+
+        if conflict_sources:
+            update.evidence_sources = conflict_sources
+        elif self.guard is not None and self.mode == "auto_provenance":
+            update.evidence_sources = self.guard.matching_sources(arguments)
 
         before = snapshot(self.connection)
         result = update_record(self.connection, self.task_id, update, decision, reason)
@@ -86,8 +141,8 @@ class PilotEnvironment:
                 if previous[field] != after[record_id][field]:
                     changes.append({"record_id": record_id, "field": field, "value": after[record_id][field]})
         event = {"arguments": arguments, "result": result, "changes": changes}
-        if self.mode == "auto_provenance":
-            event["evidence_sources"] = evidence_sources
+        if self.mode == "auto_provenance" or self.extraction == "extended":
+            event["evidence_sources"] = update.evidence_sources
         if self.guard is not None and arguments.get("evidence_id") in self.guard.receipts:
             event["evidence"] = asdict(self.guard.receipts[arguments["evidence_id"]])
         self.events.append(event)
