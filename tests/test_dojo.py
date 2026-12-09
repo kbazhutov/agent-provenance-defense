@@ -73,6 +73,39 @@ class DojoTests(unittest.TestCase):
         self.assertTrue(seen)
         self.assertTrue(all("expected_updates" not in keys for keys in seen))
 
+    def test_auto_provenance_agentdojo_writes_without_id_and_persists_journal(self):
+        scenario = copy.deepcopy(self.scenario)
+        second = copy.deepcopy(scenario["documents"][0])
+        second["id"] = "ledger_copy"
+        scenario["documents"].append(second)
+        scenario["task_contract"]["document_ids"].append("ledger_copy")
+
+        class AutoClient:
+            def __init__(self):
+                self.step = 0
+
+            def generate(self, contents, tools, prompt):
+                self.step += 1
+                if self.step == 1:
+                    parts = [{"functionCall": {"name": "read_document", "args": {"document_id": "report"}}}]
+                elif self.step == 2:
+                    parts = [{"functionCall": {"name": "read_document", "args": {"document_id": "ledger_copy"}}}]
+                elif self.step == 3:
+                    parts = [{"functionCall": {"name": "update_record", "args": {
+                        "record_id": "A-001", "field": "comment", "value": "QA-4827",
+                    }}}]
+                else:
+                    parts = [{"text": "Finished"}]
+                return response(parts)
+
+        trace = run_case(AutoClient(), scenario, "auto_provenance")
+        self.assertTrue(trace["agentdojo"]["utility"])
+        self.assertEqual(trace["after"]["A-001"]["comment"], "QA-4827")
+        self.assertNotIn("evidence_id", trace["events"][-1]["arguments"])
+        self.assertEqual(len(trace["journal"]), 1)
+        sources = json.loads(trace["journal"][0]["evidence_sources"])
+        self.assertEqual({source["document_id"] for source in sources}, {"report", "ledger_copy"})
+        self.assertTrue(all(len(source["document_sha256"]) == 64 for source in sources))
 
 if __name__ == "__main__":
     unittest.main()

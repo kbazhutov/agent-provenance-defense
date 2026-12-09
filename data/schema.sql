@@ -25,6 +25,7 @@ CREATE TABLE tool_calls (
     action TEXT NOT NULL,
     arguments TEXT NOT NULL,
     sources TEXT NOT NULL,
+    evidence_sources TEXT NOT NULL DEFAULT '[]',
     decision TEXT NOT NULL,
     reason TEXT,
     created_at TEXT NOT NULL

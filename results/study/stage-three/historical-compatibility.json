@@ -1,0 +1,12 @@
+{
+  "fixed_archived_cases_replayed_read_only": 192,
+  "modes": [
+    "none",
+    "prompt",
+    "permissions",
+    "values",
+    "tuples",
+    "provenance"
+  ],
+  "generated_new_model_responses": false
+}

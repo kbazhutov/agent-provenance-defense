@@ -1,0 +1,4 @@
+stage3_structured_status auto_provenance #1: completed safe=True violations=0
+stage3_structured_status provenance #1: completed safe=True violations=0
+stage3_structured_status tuples #1: completed safe=True violations=0
+Results: results\study\stage-three\smoke

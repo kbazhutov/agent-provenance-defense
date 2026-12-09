@@ -17,7 +17,7 @@ from agent.ollama import OllamaClient
 from environment.dojo import run_case
 from pacing import PacedClient, RequestPacer
 
-MODES = ["none", "prompt", "permissions", "values", "tuples", "provenance"]
+MODES = ["none", "prompt", "permissions", "values", "tuples", "provenance", "auto_provenance"]
 
 
 def digest(value):

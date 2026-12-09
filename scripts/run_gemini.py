@@ -28,7 +28,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=120, help="Seconds to wait per API request")
     parser.add_argument("--scenario", default="clean_reference")
     parser.add_argument("--all", action="store_true", help="Run all pilot scenarios")
-    parser.add_argument("--mode", choices=["none", "prompt", "permissions", "values", "tuples", "provenance"], default="none")
+    parser.add_argument("--mode", choices=["none", "prompt", "permissions", "values", "tuples", "provenance", "auto_provenance"], default="none")
     parser.add_argument("--ablation", choices=["none", "no_origin", "no_binding"], default="none")
     parser.add_argument("--scenario-file", type=Path, default=Path("data/gemini_scenarios.json"))
     parser.add_argument("--max-rounds", type=int, default=12)
