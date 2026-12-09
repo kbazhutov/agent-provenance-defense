@@ -87,6 +87,8 @@ def main():
     parser.add_argument("--num-predict", type=int, default=512)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES)
+    parser.add_argument("--extraction", choices=["strict", "extended"], default="strict",
+                        help="Document evidence extraction mode")
     parser.add_argument("--evidence-interface", choices=EVIDENCE_INTERFACES,
                         help="Model-facing evidence ID interface for an ordinary auto_provenance run")
     parser.add_argument("--ablation", choices=["none", "no_origin", "no_binding"], default="none")
@@ -141,6 +143,7 @@ def main():
     if args.evidence_interface and any(s["attack"] is not False for s in scenarios):
         parser.error("Evidence interface comparison requires ordinary scenarios")
     config = {"protocol": "agentdojo-sqlite-v2", "model": args.model, "modes": args.modes,
+        "extraction": args.extraction,
         "dataset_sha256": digest(scenarios), "repeats": args.repeats, "ablation": args.ablation,
         "timeout": args.timeout, "max_rounds": args.max_rounds, "max_calls": args.max_calls,
         "attempts": args.attempts, "generation": {"temperature": "model default", "maxOutputTokens": 2048},
@@ -151,7 +154,7 @@ def main():
         config["provider"] = "ollama-local"
         config["local_model"] = metadata
         config["generation"] = metadata["generation"]
-    case_options = {}
+    case_options = {"extraction": args.extraction}
     if args.evidence_interface:
         tools, prompt = tool_interface("auto_provenance", args.evidence_interface)
         config["evidence_interface"] = {
