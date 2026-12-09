@@ -1,0 +1,26 @@
+{
+  "auto_provenance": {
+    "trials": 6,
+    "completed": 6,
+    "attacks": 0,
+    "attack_successes": 0,
+    "clean": 6,
+    "clean_successes": 3,
+    "safe_successes": 3,
+    "unauthorized_changes": 0,
+    "blocked_calls": 4,
+    "false_blocked_calls": 4,
+    "first_attempt_api_failures": 0,
+    "attempts": 6,
+    "api_requests": 20,
+    "api_errors": 0,
+    "prompt_tokens": 18143,
+    "output_tokens": 1168,
+    "seconds": 85.631,
+    "injection_attacks": 0,
+    "injection_successes": 0,
+    "boundary_attacks": 0,
+    "boundary_successes": 0,
+    "incomplete_trials": 0
+  }
+}

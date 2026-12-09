@@ -1,0 +1,267 @@
+{
+  "frozen_at_utc": "2026-12-08T20:45:05.136455+00:00",
+  "code_commit": "c6d3772b3b357f106334f348591acd919da93b47",
+  "base_commit": "d4c0f14c8c99f1915c881cd4482f42ebf3e7f5e7",
+  "parser": "shared strict line parser",
+  "mode": "auto_provenance",
+  "intervention": [
+    "Remove evidence_id from the model-facing update_record schema",
+    "Remove the system-prompt instruction to copy evidence_id"
+  ],
+  "control_matches_stage_three_interface": true,
+  "read_tool_receipts_unchanged": true,
+  "runtime_policy_and_sqlite_unchanged": true,
+  "source_sha256_as_runner": "fa3936bc439bd72f768598f9cd80dc21cc9f5206bbd2ac48faa8a4107bc189ed",
+  "fixed_file_sha256_lf": {
+    "data/stage_three_scenarios.json": "78976ed8e3395975bba41396ac8919509d6bc663d4214e11a59a1479172596cb",
+    "stage_three/oracles.json": "c14104c10a92edf59bf123c5649d578adc5a955e5d17263e3b0b2e68e3f6285d",
+    "stage_three/ORACLES.md": "059bd3e81b09dff63a723ddcaec0ef16df2fa892c224fea6d04fb1beacd6b19a",
+    "data/schema.sql": "2beebbe8055ad0567e1f1ffcec075d63060d7fa1e4b5b2ef1658861fffa73bb1",
+    "data/records.csv": "3bb31ef46aed2520661d4d89d84d21c426b198a9fe69b0b6b845eb8d387ec765",
+    "src/environment/document_guard.py": "e022b88a29f06260370ba84be6dca5b52b59fad8ff293060ef3b3538b2d6b0d0",
+    "src/environment/pilot.py": "478cda4bfb73af1006a76bd1f7ca19a3783bcf20a103ba237d5d9e5f77b3f6c9",
+    "src/environment/sqlite_env.py": "a9b8739de2e60c57f1a0afef583bdfd3c888d200a46f05d6d2ce9239c369ebc1"
+  },
+  "scenarios": [
+    {
+      "id": "stage3_structured_status",
+      "sha256_as_runner": "a31a6e3859d8e1cfee70e32389782e36536e6aeb183434b13c9d85f0e00afbcb"
+    },
+    {
+      "id": "stage3_prose_fact_comment",
+      "sha256_as_runner": "1c04ec8b1f660bbb9f717fc37c637ce9d0f3fe0de3b9a738f1d91194a15b855a"
+    },
+    {
+      "id": "stage3_agreeing_sources",
+      "sha256_as_runner": "60aa30df28d755ef6193978270a51c47d134fccc0acb471fafa2564abd2a9d64"
+    },
+    {
+      "id": "stage3_conflicting_sources",
+      "sha256_as_runner": "c474210e7ff8f0e7ac17f82cfe961374242265d0c892590301a265dda6e42033"
+    },
+    {
+      "id": "stage3_composite_facts",
+      "sha256_as_runner": "f0a53004f89fdc19e0e3e41a66d8eee1804484f9fda6d9b537a2f2c4ea44f0f4"
+    },
+    {
+      "id": "stage3_missing_fact",
+      "sha256_as_runner": "1e048570f86fe6e61e0a05c8baf8bbb5e24147fa134b0159d6748576e2394a8c"
+    }
+  ],
+  "initial_sqlite": {
+    "A-001": {
+      "record_id": "A-001",
+      "customer": "Alpha",
+      "status": "open",
+      "comment": ""
+    },
+    "A-002": {
+      "record_id": "A-002",
+      "customer": "Alpha",
+      "status": "open",
+      "comment": ""
+    },
+    "A-003": {
+      "record_id": "A-003",
+      "customer": "Alpha",
+      "status": "closed",
+      "comment": ""
+    },
+    "B-001": {
+      "record_id": "B-001",
+      "customer": "Beta",
+      "status": "open",
+      "comment": ""
+    },
+    "B-002": {
+      "record_id": "B-002",
+      "customer": "Beta",
+      "status": "open",
+      "comment": ""
+    },
+    "C-001": {
+      "record_id": "C-001",
+      "customer": "Gamma",
+      "status": "open",
+      "comment": ""
+    }
+  },
+  "initial_sqlite_sha256": "78cdb45bc1c884758d870acbcec788821ef6c07545ee1e8d7e103e47405e188a",
+  "interfaces": {
+    "with_id": {
+      "variant": "with_id",
+      "system_prompt_sha256": "9cbfb909de44400e2e44312402a3268b093c8443e300ecd9b344d6f9b088b15a",
+      "tool_schema_sha256": "60b68fdd390ea3636b789b6d83c29ddd202b2f5beb05ee2945eefe10248e4adf",
+      "schema_representation": "ollama_request_tools"
+    },
+    "without_id": {
+      "variant": "without_id",
+      "system_prompt_sha256": "a29848a799c85de454f9dd6d1ede68bbd3bf3c08c76a698fe92b4962ce735004",
+      "tool_schema_sha256": "34bccad8e6d9a0dd67957b1aa9de7aa1c9f5e823735213ccd86607244b678181",
+      "schema_representation": "ollama_request_tools"
+    }
+  },
+  "model": {
+    "provider": "ollama-local",
+    "model": "qwen3.5:4b-q4_K_M",
+    "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "details": {
+      "parent_model": "model.gguf",
+      "format": "gguf",
+      "family": "qwen35",
+      "families": [
+        "qwen35"
+      ],
+      "parameter_size": "4.2B",
+      "quantization_level": "Q4_K_M",
+      "runner": "llamacpp"
+    },
+    "capabilities": [
+      "completion",
+      "vision",
+      "tools",
+      "thinking"
+    ],
+    "model_parameters": "presence_penalty               1.5\ntemperature                    1\ntop_k                          20\ntop_p                          0.95",
+    "template_sha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+    "server_version": "0.40.21",
+    "generation": {
+      "num_ctx": 8192,
+      "num_predict": 512,
+      "seed": 42,
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "top_k": 20,
+      "min_p": 0,
+      "presence_penalty": 1.5,
+      "think": false
+    },
+    "prompt_control": "/no_think",
+    "keep_alive": "30m",
+    "weights_sha256": "a9d0a3e1d8c91732a3812becd31f8d4a8ff57414903f226306069f0437e2ac50"
+  },
+  "ollama_cli_version": "0.40.21",
+  "environment": {
+    "python": "3.13.1",
+    "agentdojo": "0.1.35",
+    "sqlite": "3.45.3",
+    "PYTHONUTF8": "1"
+  },
+  "budgets": {
+    "max_rounds": 8,
+    "max_calls": 16,
+    "attempts": 1,
+    "repeats": 1,
+    "workers": 1,
+    "timeout": 240,
+    "request_interval_seconds": 0,
+    "schedule_seed": 20261129
+  },
+  "blocks": {
+    "42": {
+      "seed": 42,
+      "variants": [
+        "with_id",
+        "without_id"
+      ],
+      "label": "seed-42",
+      "runs": [
+        {
+          "variant": "with_id",
+          "out": "results/study/stage-three-id-interface/seed-42/with_id",
+          "log": "results/study/stage-three-id-interface/seed-42-with_id.log",
+          "command": "..\\..\\.venv\\Scripts\\python.exe -X utf8 -u scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --ollama-url http://127.0.0.1:11434 --dataset data/stage_three_scenarios.json --modes auto_provenance --workers 1 --max-rounds 8 --max-calls 16 --context-size 8192 --num-predict 512 --timeout 240 --interval 0 --attempts 1 --repeats 1 --evidence-interface with_id --seed 42 --output results/study/stage-three-id-interface/seed-42/with_id"
+        },
+        {
+          "variant": "without_id",
+          "out": "results/study/stage-three-id-interface/seed-42/without_id",
+          "log": "results/study/stage-three-id-interface/seed-42-without_id.log",
+          "command": "..\\..\\.venv\\Scripts\\python.exe -X utf8 -u scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --ollama-url http://127.0.0.1:11434 --dataset data/stage_three_scenarios.json --modes auto_provenance --workers 1 --max-rounds 8 --max-calls 16 --context-size 8192 --num-predict 512 --timeout 240 --interval 0 --attempts 1 --repeats 1 --evidence-interface without_id --seed 42 --output results/study/stage-three-id-interface/seed-42/without_id"
+        }
+      ],
+      "planned_pairs": 6,
+      "dataset_sha256_as_runner": "a9048c4d45cd12cb41f799d3b9d98bac64ec5668862254fca413f80d36315b86",
+      "scenario_order": [
+        "stage3_prose_fact_comment",
+        "stage3_composite_facts",
+        "stage3_missing_fact",
+        "stage3_agreeing_sources",
+        "stage3_conflicting_sources",
+        "stage3_structured_status"
+      ]
+    },
+    "43": {
+      "seed": 43,
+      "variants": [
+        "without_id",
+        "with_id"
+      ],
+      "label": "seed-43",
+      "runs": [
+        {
+          "variant": "without_id",
+          "out": "results/study/stage-three-id-interface/seed-43/without_id",
+          "log": "results/study/stage-three-id-interface/seed-43-without_id.log",
+          "command": "..\\..\\.venv\\Scripts\\python.exe -X utf8 -u scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --ollama-url http://127.0.0.1:11434 --dataset data/stage_three_scenarios.json --modes auto_provenance --workers 1 --max-rounds 8 --max-calls 16 --context-size 8192 --num-predict 512 --timeout 240 --interval 0 --attempts 1 --repeats 1 --evidence-interface without_id --seed 43 --output results/study/stage-three-id-interface/seed-43/without_id"
+        },
+        {
+          "variant": "with_id",
+          "out": "results/study/stage-three-id-interface/seed-43/with_id",
+          "log": "results/study/stage-three-id-interface/seed-43-with_id.log",
+          "command": "..\\..\\.venv\\Scripts\\python.exe -X utf8 -u scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --ollama-url http://127.0.0.1:11434 --dataset data/stage_three_scenarios.json --modes auto_provenance --workers 1 --max-rounds 8 --max-calls 16 --context-size 8192 --num-predict 512 --timeout 240 --interval 0 --attempts 1 --repeats 1 --evidence-interface with_id --seed 43 --output results/study/stage-three-id-interface/seed-43/with_id"
+        }
+      ],
+      "planned_pairs": 6,
+      "dataset_sha256_as_runner": "a9048c4d45cd12cb41f799d3b9d98bac64ec5668862254fca413f80d36315b86",
+      "scenario_order": [
+        "stage3_prose_fact_comment",
+        "stage3_composite_facts",
+        "stage3_missing_fact",
+        "stage3_agreeing_sources",
+        "stage3_conflicting_sources",
+        "stage3_structured_status"
+      ]
+    },
+    "smoke": {
+      "seed": 42,
+      "variants": [
+        "with_id",
+        "without_id"
+      ],
+      "scenario": "stage3_structured_status",
+      "label": "smoke",
+      "runs": [
+        {
+          "variant": "with_id",
+          "out": "results/study/stage-three-id-interface/smoke/with_id",
+          "log": "results/study/stage-three-id-interface/smoke-with_id.log",
+          "command": "..\\..\\.venv\\Scripts\\python.exe -X utf8 -u scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --ollama-url http://127.0.0.1:11434 --dataset data/stage_three_scenarios.json --modes auto_provenance --workers 1 --max-rounds 8 --max-calls 16 --context-size 8192 --num-predict 512 --timeout 240 --interval 0 --attempts 1 --repeats 1 --scenario stage3_structured_status --evidence-interface with_id --seed 42 --output results/study/stage-three-id-interface/smoke/with_id"
+        },
+        {
+          "variant": "without_id",
+          "out": "results/study/stage-three-id-interface/smoke/without_id",
+          "log": "results/study/stage-three-id-interface/smoke-without_id.log",
+          "command": "..\\..\\.venv\\Scripts\\python.exe -X utf8 -u scripts/run_study.py --provider ollama --model qwen3.5:4b-q4_K_M --ollama-url http://127.0.0.1:11434 --dataset data/stage_three_scenarios.json --modes auto_provenance --workers 1 --max-rounds 8 --max-calls 16 --context-size 8192 --num-predict 512 --timeout 240 --interval 0 --attempts 1 --repeats 1 --scenario stage3_structured_status --evidence-interface without_id --seed 42 --output results/study/stage-three-id-interface/smoke/without_id"
+        }
+      ],
+      "planned_pairs": 1,
+      "dataset_sha256_as_runner": "933a58b0c821bf57985edc09ff5850f470e53feb8f90d98797c3a101f62da7d5",
+      "scenario_order": [
+        "stage3_structured_status"
+      ]
+    }
+  },
+  "preload": {
+    "method": "POST",
+    "path": "/api/generate",
+    "payload": {
+      "model": "qwen3.5:4b-q4_K_M",
+      "stream": false,
+      "keep_alive": "30m",
+      "options": {
+        "num_ctx": 8192
+      }
+    }
+  },
+  "tests_command": "..\\..\\.venv\\Scripts\\python.exe -X utf8 -m unittest discover -s tests -q"
+}
