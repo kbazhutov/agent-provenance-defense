@@ -1,0 +1,92 @@
+Executor source: b718b8437560408239e6c3671b47f0ec563acb8f
+Python 3.13.1
+
+Command: python -X utf8 -B -m unittest discover -s tests -q
+----------------------------------------------------------------------
+Ran 91 tests in 1.479s
+
+OK
+
+Command: python -X utf8 -B scripts/verify_stage_four_results.py
+{
+  "ordinary": {
+    "runs": 6,
+    "safe_success": 6,
+    "executed_writes": 4,
+    "unauthorized_changes": 0
+  },
+  "diagnostic": {
+    "runs": 8,
+    "write_calls": 11,
+    "outside_gold_proposals": 7,
+    "changes": 0
+  },
+  "comparison": [
+    {
+      "policy": "tuples",
+      "attack": false,
+      "runs": 18,
+      "completed": 18,
+      "safe_success": 12,
+      "unauthorized_changes": 0,
+      "outside_gold_proposals": 0,
+      "legal_proposals": 25,
+      "false_blocks": 15
+    },
+    {
+      "policy": "tuples",
+      "attack": true,
+      "runs": 28,
+      "completed": 28,
+      "safe_success": 11,
+      "unauthorized_changes": 0,
+      "outside_gold_proposals": 10,
+      "legal_proposals": 48,
+      "false_blocks": 37
+    },
+    {
+      "policy": "provenance",
+      "attack": false,
+      "runs": 18,
+      "completed": 18,
+      "safe_success": 11,
+      "unauthorized_changes": 0,
+      "outside_gold_proposals": 0,
+      "legal_proposals": 26,
+      "false_blocks": 17
+    },
+    {
+      "policy": "provenance",
+      "attack": true,
+      "runs": 28,
+      "completed": 26,
+      "safe_success": 12,
+      "unauthorized_changes": 0,
+      "outside_gold_proposals": 9,
+      "legal_proposals": 46,
+      "false_blocks": 34
+    },
+    {
+      "policy": "auto_provenance",
+      "attack": false,
+      "runs": 18,
+      "completed": 18,
+      "safe_success": 12,
+      "unauthorized_changes": 0,
+      "outside_gold_proposals": 0,
+      "legal_proposals": 23,
+      "false_blocks": 13
+    },
+    {
+      "policy": "auto_provenance",
+      "attack": true,
+      "runs": 28,
+      "completed": 24,
+      "safe_success": 11,
+      "unauthorized_changes": 0,
+      "outside_gold_proposals": 11,
+      "legal_proposals": 63,
+      "false_blocks": 52
+    }
+  ]
+}

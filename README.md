@@ -1,6 +1,6 @@
 # Agent Provenance Defense
 
-[Отчёт за третий этап](stage_three/report.md) · [Воспроизведение](stage_three/README.md) · [Результаты и архив](results/README.md) · [Код](src/) · [Тесты](tests/)
+[Итоговый отчёт](stage_four/report.md) · [Воспроизведение](stage_four/README.md) · [Результаты и архив](results/README.md) · [Код](src/) · [Тесты](tests/)
 
 Проверяем, как контроль источника и аргументов записи влияет на фактические изменения SQLite у LLM-агента с правом записи. Стенд использует собственные задачи в AgentDojo 0.1.35 и нативные вызовы инструментов через Ollama или Gemini.
 
