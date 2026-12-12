@@ -310,13 +310,60 @@ class DocumentGuard:
             return {receipt.document_id}
         return set()
 
+    def _valid_composed(self, receipt: ComposedEvidence) -> bool:
+        """Validate that a composed receipt contains both contract-defined parts."""
+        document_ids = list(self.contract["document_ids"])
+        if self.extraction != "extended" or len(document_ids) != 2:
+            return False
+        if self.contract["source_field"] != "RESULT" or self.contract["target_field"] != "status":
+            return False
+        if receipt.source_documents != document_ids:
+            return False
+        if len(receipt.source_evidence_ids) != 2 or len(set(receipt.source_evidence_ids)) != 2:
+            return False
+
+        sources = [self.receipts.get(key) for key in receipt.source_evidence_ids]
+        if not all(isinstance(item, FactEvidence) for item in sources):
+            return False
+
+        selectors = [item for item in sources if item.fact == "RECORD_ID"]
+        results = [item for item in sources if item.fact == "RESULT"]
+        if len(selectors) != 1 or len(results) != 1:
+            return False
+
+        selector, result = selectors[0], results[0]
+        if selector.document_id == result.document_id:
+            return False
+        if [item.document_id for item in sources] != document_ids:
+            return False
+        if {selector.document_id, result.document_id} != set(document_ids):
+            return False
+        if selector.customer != result.customer or selector.customer != self.contract["customer"]:
+            return False
+        if receipt.customer != selector.customer or receipt.record_id != selector.value:
+            return False
+        if receipt.field != self.contract["target_field"]:
+            return False
+
+        mapped = self._mapped_value(result.value)
+        if mapped is None or receipt.value != mapped:
+            return False
+        expected_hashes = {
+            item.document_id: item.document_sha256 for item in sources
+        }
+        return receipt.source_sha256_by_document == expected_hashes
+
     def _permitted(self, receipt) -> bool:
         documents = self._receipt_documents(receipt)
-        return (
-            bool(documents)
-            and documents.issubset(set(self.contract["document_ids"]))
-            and receipt.customer == self.contract["customer"]
-        )
+        if (
+            not documents
+            or not documents.issubset(set(self.contract["document_ids"]))
+            or receipt.customer != self.contract["customer"]
+        ):
+            return False
+        if isinstance(receipt, ComposedEvidence):
+            return self._valid_composed(receipt)
+        return isinstance(receipt, Evidence)
 
     def _source_receipts(self, receipt) -> list:
         if not isinstance(receipt, ComposedEvidence):
@@ -373,23 +420,82 @@ class DocumentGuard:
 
         return self._serialize(matches)
 
-    def conflicting_sources(self, arguments: dict) -> list[dict]:
-        """Return evidence if permitted sources disagree on a target value."""
+    def source_coverage(self, arguments: dict) -> tuple[str, list[dict]]:
+        """Assess completeness and consistency across every required source.
+
+        A document read is not source coverage: every contract document must
+        contribute a complete tuple, or participate in a complete composed
+        receipt. Partial facts remain auditable but cannot authorize a write.
+        """
+        required_documents = set(self.contract["document_ids"])
+        record_id = arguments.get("record_id")
+        field = arguments.get("field")
+
         candidates = [
             item for item in self.receipts.values()
             if isinstance(item, (Evidence, ComposedEvidence))
-            and item.field == arguments.get("field")
-            and item.record_id == arguments.get("record_id")
+            and item.field == field
+            and item.record_id == record_id
             and self._permitted(item)
         ]
 
-        if len({item.value for item in candidates}) <= 1:
-            return []
+        # A disagreement among complete receipts for this exact target cell
+        # takes precedence over any missing-coverage diagnosis.
+        if len({item.value for item in candidates}) > 1:
+            sources = []
+            for item in candidates:
+                sources.extend(self._source_receipts(item))
+            return "conflict", self._serialize(sources)
 
+        partial_facts = [
+            item for item in self.receipts.values()
+            if isinstance(item, FactEvidence)
+            and item.document_id in required_documents
+            and item.customer == self.contract["customer"]
+        ]
+
+        # A composed RESULT confirmation has two complementary roles. Detect
+        # disagreements among recognized parts even when no complete composed
+        # receipt can be issued (for example, two different record selectors).
+        if (
+            self.extraction == "extended"
+            and self.contract["source_field"] == "RESULT"
+            and self.contract["target_field"] == "status"
+            and len(required_documents) == 2
+        ):
+            selectors = [item for item in partial_facts if item.fact == "RECORD_ID"]
+            results = [item for item in partial_facts if item.fact == "RESULT"]
+            if len({item.value for item in selectors}) > 1:
+                return "conflict", self._serialize(selectors)
+
+            selected_target = any(item.value == record_id for item in selectors)
+            mapped_values = [
+                value for value in (self._mapped_value(item.value) for item in results)
+                if value is not None
+            ]
+            if selected_target and len(set(mapped_values)) > 1:
+                return "conflict", self._serialize(selectors + results)
+
+        covered_documents = set()
         sources = []
         for item in candidates:
             sources.extend(self._source_receipts(item))
-        return self._serialize(sources)
+            if isinstance(item, Evidence):
+                covered_documents.add(item.document_id)
+            else:
+                covered_documents.update(item.source_documents)
+
+        if required_documents.issubset(covered_documents):
+            return "complete", self._serialize(sources)
+
+        # Keep recognized partial facts in the refusal event and journal so
+        # that insufficient coverage is distinguishable and auditable.
+        return "insufficient", self._serialize(sources + partial_facts)
+
+    def conflicting_sources(self, arguments: dict) -> list[dict]:
+        """Return recognized evidence when target-source coverage conflicts."""
+        status, sources = self.source_coverage(arguments)
+        return sources if status == "conflict" else []
 
     def check(self, arguments: dict, mode: str, ablation: str = "none") -> tuple[bool, str]:
         if mode == "auto_provenance":
