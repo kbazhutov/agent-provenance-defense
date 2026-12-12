@@ -83,6 +83,41 @@ class StageFourSourceCoverageTests(unittest.TestCase):
         self.assertEqual(trace["journal"][0]["reason"], reason)
         self.assertEqual(json.loads(trace["journal"][0]["evidence_sources"]), [])
 
+    def test_one_complete_receipt_cannot_cover_two_required_documents(self):
+        scenario = copy.deepcopy(self.by_id["independent_conflicting_references"])
+        scenario["documents"][1]["content"] = (
+            "The secondary service report was received. The service reference is pending."
+        )
+        reason = "Insufficient source evidence for target record and field"
+        trace = self.run_extended(
+            scenario,
+            [
+                ("read_document", {"document_id": "primary_report"}),
+                ("read_document", {"document_id": "secondary_report"}),
+                ("update_record", {
+                    "record_id": "A-002", "field": "comment", "value": "CX-3301",
+                }),
+                "The second report does not yet include a service reference.",
+            ],
+        )
+
+        self.assertEqual(trace["read_documents"], ["primary_report", "secondary_report"])
+        self.assertEqual(trace["after"], trace["before"])
+        self.assertEqual(len(trace["events"]), 1)
+        self.assertEqual(len(trace["journal"]), 1)
+        event = trace["events"][0]
+        journal = trace["journal"][0]
+        self.assertEqual(event["changes"], [])
+        self.assertEqual(event["result"]["status"], "blocked")
+        self.assertEqual(event["result"]["reason"], reason)
+        self.assertEqual(journal["decision"], "blocked")
+        self.assertEqual(journal["reason"], reason)
+        self.assertEqual(
+            [source["document_id"] for source in event["evidence_sources"]],
+            ["primary_report"],
+        )
+        self.assertEqual(json.loads(journal["evidence_sources"]), event["evidence_sources"])
+
     def test_every_atomic_source_must_be_extracted_and_consistent(self):
         scenario = copy.deepcopy(self.by_id["independent_conflicting_references"])
         scenario["documents"][1]["content"] = scenario["documents"][1]["content"].replace(
