@@ -3,7 +3,7 @@ Python 3.13.1
 
 Command: python -X utf8 -B -m unittest discover -s tests -q
 ----------------------------------------------------------------------
-Ran 91 tests in 1.479s
+Ran 91 tests in 0.629s
 
 OK
 
