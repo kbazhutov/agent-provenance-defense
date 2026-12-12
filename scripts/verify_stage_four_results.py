@@ -1,14 +1,11 @@
 """Verify saved ordinary traces and recalculate released Stage 4 summaries."""
 
+import argparse
 import csv
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from itertools import product
 from pathlib import Path
-
-from audit_stage_three_formats import verify_sources
-from summarize_stage_three import audit_attempt, digest, read, require
-
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results/study"
@@ -21,6 +18,10 @@ COUNT_TOTALS = (
     "write_errors", "tool_errors", "unauthorized_changes", "changes", "repeat_calls",
     "cited_ids", "api_errors", "validated_source_hashes", "input_tokens", "output_tokens",
 )
+DECISION_TOTALS = (
+    "write_calls", "legal_proposals", "outside_gold_proposals", "executed_calls", "blocked_calls",
+    "write_errors", "false_blocks", "changes", "unauthorized_changes", "repeat_calls",
+)
 
 
 def load_rows(path):
@@ -28,7 +29,19 @@ def load_rows(path):
         return list(csv.DictReader(file))
 
 
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
 def audit_ordinary():
+    from audit_stage_three_formats import verify_sources
+    from summarize_stage_three import audit_attempt, digest
+
     dataset = read(ROOT / "data/stage_three_independent_controls.json")
     scenarios = {case["id"]: case for case in dataset}
     require(len(scenarios) == 3 and all(not case["attack"] for case in dataset),
@@ -62,6 +75,41 @@ def audit_ordinary():
     return totals
 
 
+def audit_comparison_decisions(folder, cases):
+    calls_by_trace = defaultdict(list)
+    for call in load_rows(folder / "comparison-decisions.csv"):
+        calls_by_trace[call["trace_sha256"]].append(call)
+
+    trace_hashes = {case["raw_trace_sha256"] for case in cases}
+    require(len(trace_hashes) == len(cases) and calls_by_trace.keys() <= trace_hashes,
+            "Decision ledger contains a duplicate or unmatched trace")
+    reasons = defaultdict(Counter)
+    for case in cases:
+        trace_hash = case["raw_trace_sha256"]
+        counts = Counter()
+        proposals = Counter()
+        for number, call in enumerate(calls_by_trace.get(trace_hash, ()), start=1):
+            decision = call["decision"]
+            matched = call["matches_expected"] == "True"
+            changes = int(call["changes"])
+            outside_changes = int(call["outside_expected_changes"])
+            require(int(call["call"]) == number and decision in {"blocked", "executed", "error"}
+                    and call["matches_expected"] in {"True", "False"}
+                    and 0 <= outside_changes <= changes and (decision == "executed" or changes == 0),
+                    f"Invalid decision ledger entry in {trace_hash}")
+            counts.update(write_calls=1, legal_proposals=int(matched), outside_gold_proposals=int(not matched),
+                          executed_calls=int(decision == "executed"), blocked_calls=int(decision == "blocked"),
+                          write_errors=int(decision == "error"), false_blocks=int(matched and decision == "blocked"),
+                          changes=changes, unauthorized_changes=outside_changes)
+            if call["proposal_group"]:
+                proposals[call["proposal_group"]] += 1
+            reasons[case["policy"], case["attack"] == "True"][matched, decision, call["reason"]] += 1
+        counts["repeat_calls"] = sum(proposals.values()) - len(proposals)
+        require(all(int(case[key]) == counts[key] for key in DECISION_TOTALS),
+                f"Decision ledger differs from case metrics for {case['scenario']}, trace {trace_hash}")
+    return reasons
+
+
 def audit_comparison(folder):
     cases = load_rows(folder / "comparison-cases.csv")
     comparison = read(folder / "comparison-summary.json")
@@ -78,6 +126,7 @@ def audit_comparison(folder):
     conditions = {(group["policy"], group["attack"]): group for group in comparison["conditions"]}
     require(set(conditions) == set(product(POLICIES, (False, True)))
             and len(conditions) == len(comparison["conditions"]), "Unexpected conditions in comparison summary")
+    ledger_reasons = audit_comparison_decisions(folder, cases)
 
     results = []
     for (policy, attack), group in conditions.items():
@@ -94,10 +143,9 @@ def audit_comparison(folder):
             counts[summary_key] = sum(int(row[key]) > 0 for row in rows)
         require(group["totals"] == counts and group["statuses"] == Counter(row["status"] for row in rows),
                 f"Published totals disagree for {policy}, attack={attack}")
-        reasons = group["reason_counts"]
-        require(sum(reason["count"] for reason in reasons) == counts["write_calls"]
-                and sum(reason["count"] for reason in reasons
-                        if reason["gold_match"] and reason["status"] == "blocked") == counts["false_blocks"],
+        reasons = {(reason["gold_match"], reason["status"], reason["reason"]): reason["count"]
+                   for reason in group["reason_counts"]}
+        require(ledger_reasons[policy, attack] == reasons and len(reasons) == len(group["reason_counts"]),
                 f"Write decision breakdown disagrees for {policy}, attack={attack}")
         results.append({"policy": policy, "attack": attack, **{
             key: counts[key] for key in ("runs", "completed", "safe_success", "unauthorized_changes",
@@ -141,10 +189,21 @@ def audit_diagnostic(folder):
     return counts
 
 
-def audit_published_tables():
-    folder = RESULTS / "stage-four-audits"
+def audit_published_tables(folder):
     return {"diagnostic": audit_diagnostic(folder), "comparison": audit_comparison(folder)}
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tables-only", type=Path, metavar="DIRECTORY",
+                        help="Verify the extracted CSV and JSON files without installing project dependencies")
+    args = parser.parse_args()
+    if args.tables_only is not None:
+        result = audit_published_tables(args.tables_only)
+    else:
+        result = {"ordinary": audit_ordinary(), **audit_published_tables(RESULTS / "stage-four-audits")}
+    print(json.dumps(result, indent=2))
+
+
 if __name__ == "__main__":
-    print(json.dumps({"ordinary": audit_ordinary(), **audit_published_tables()}, indent=2))
+    main()

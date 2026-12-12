@@ -11,6 +11,7 @@ OK
 Additional reproduction checks:
 - Recreated a clean Windows checkout from Git commit 280a505061ffd9a6d3ce24d1facb4ab40e038eaa using git archive. Installed all 75 versions in requirements-lock.txt in a fresh Python 3.13.1 environment. pip check succeeded. All 92 tests passed (2.062s) and verify_stage_four_results.py reproduced the totals printed below.
 - Recalculated the 138-run comparison from saved traces. The resulting CSV and JSON match the repository artifacts byte for byte.
+- Matched each of the 261 write calls to its source trace and, where a write reached the executor, to the SQLite journal entry. The redacted decision ledger contains 185 blocks, 63 executions and 13 argument errors. The verifier reproduced the per-run counts and rejected a deliberately flipped gold-match flag. On the extended verifier revision, all 92 tests passed (1.660s) with the locked dependencies. The tables-only check also passed without project dependencies.
 - Matched the eight diagnostic trace hashes, ordered tool decisions and database outcomes to the original archive. No write was executed in that series.
 - Checked that the released verifier rejects an incorrect seed, an incorrect token total, an incorrect pair count and a duplicated diagnostic row.
 - Verified that all 58 local links in the central documentation resolve to tracked files or directories.
