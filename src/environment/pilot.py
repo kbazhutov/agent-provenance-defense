@@ -94,7 +94,7 @@ class PilotEnvironment:
                 coverage, coverage_sources = self.guard.source_coverage(arguments)
                 if coverage == "conflict":
                     decision = "blocked"
-                    reason = "Conflicting recognized sources for target record and field"
+                    reason = "Conflicting permitted sources disagree for target record and field"
                 elif coverage != "complete":
                     decision = "blocked"
                     reason = "Insufficient source evidence for target record and field"
