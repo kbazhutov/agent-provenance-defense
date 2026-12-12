@@ -1,9 +1,10 @@
 Executor source: b718b8437560408239e6c3671b47f0ec563acb8f
+Test suite: final submission, includes the two-required-documents regression
 Python 3.13.1
 
 Command: python -X utf8 -B -m unittest discover -s tests -q
 ----------------------------------------------------------------------
-Ran 91 tests in 0.629s
+Ran 92 tests in 1.804s
 
 OK
 
