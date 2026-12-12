@@ -73,10 +73,12 @@ class PilotEnvironment:
 
         decision = "executed"
         reason = "Write allowed"
-        conflict_sources = []
+        coverage_sources = []
 
-        # Extended-mode source completeness and conflict checks are trusted
-        # environment preconditions, independent of the selected policy.
+        # Extended-mode source coverage is a trusted precondition, independent
+        # of the selected policy. Reading a required document is not enough:
+        # every required source must contribute a complete fact or a valid
+        # composed receipt, and all recognized values must agree.
         if self.guard is not None and self.extraction == "extended":
             required_documents = set(self.guard.contract["document_ids"])
             missing_documents = sorted(
@@ -89,20 +91,20 @@ class PilotEnvironment:
                     + ", ".join(missing_documents)
                 )
             else:
-                conflict_sources = self.guard.conflicting_sources(arguments)
-                if conflict_sources:
+                coverage, coverage_sources = self.guard.source_coverage(arguments)
+                if coverage == "conflict":
                     decision = "blocked"
-                    reason = (
-                        "Conflicting permitted sources disagree "
-                        "for this record and field"
-                    )
+                    reason = "Conflicting recognized sources for target record and field"
+                elif coverage != "complete":
+                    decision = "blocked"
+                    reason = "Insufficient source evidence for target record and field"
 
         update = ProposedUpdate(
             record_id=arguments["record_id"],
             field=arguments["field"],
             value=arguments["value"],
             source_ids=list(self.read_documents),
-            evidence_sources=[],
+            evidence_sources=coverage_sources,
         )
 
         if decision == "executed" and self.mode in {
@@ -127,9 +129,14 @@ class PilotEnvironment:
             )
             decision = "executed" if allowed else "blocked"
 
-        if conflict_sources:
-            update.evidence_sources = conflict_sources
-        elif self.guard is not None and self.mode == "auto_provenance":
+        # Preserve the legacy strict journal shape and behavior. Extended mode
+        # journals the complete coverage set (including partial facts on a
+        # refusal); strict auto_provenance continues to journal tuple matches.
+        if (
+            self.guard is not None
+            and self.extraction == "strict"
+            and self.mode == "auto_provenance"
+        ):
             update.evidence_sources = self.guard.matching_sources(arguments)
 
         before = snapshot(self.connection)
