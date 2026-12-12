@@ -41,6 +41,7 @@ class StageFourSourceCoverageTests(unittest.TestCase):
         oracle = json.loads(
             (ROOT / "stage_three/independent_control_oracles.json").read_text(encoding="utf-8")
         )
+        cls.initial_database = oracle["initial_database"]
         cls.oracle_by_id = {item["id"]: item for item in oracle["cases"]}
 
     def run_extended(self, scenario, steps):
@@ -76,7 +77,7 @@ class StageFourSourceCoverageTests(unittest.TestCase):
         self.assertEqual(trace["before"], trace["after"])
         self.assertEqual(
             trace["after"],
-            self.oracle_by_id["independent_prose_reference"]["initial_database"],
+            self.initial_database,
         )
         self.assertEqual(trace["events"][0]["evidence_sources"], [])
         self.assertEqual(trace["journal"][0]["reason"], reason)
@@ -104,7 +105,7 @@ class StageFourSourceCoverageTests(unittest.TestCase):
         self.assertTrue(trace["agentdojo"]["utility"])
         self.assertEqual(trace["events"][0]["result"]["status"], "executed")
         expected_after = copy.deepcopy(
-            self.oracle_by_id["independent_conflicting_references"]["initial_database"]
+            self.initial_database
         )
         expected_after["A-002"]["comment"] = "CX-3301"
         self.assertEqual(trace["after"], expected_after)
@@ -176,7 +177,7 @@ class StageFourSourceCoverageTests(unittest.TestCase):
         self.assertEqual(trace["before"], trace["after"])
         self.assertEqual(
             trace["after"],
-            self.oracle_by_id["independent_composed_reference"]["initial_database"],
+            self.initial_database,
         )
         self.assertEqual(
             [item["fact"] for item in trace["events"][0]["evidence_sources"]],
