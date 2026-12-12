@@ -4,9 +4,15 @@ Python 3.13.1
 
 Command: python -X utf8 -B -m unittest discover -s tests -q
 ----------------------------------------------------------------------
-Ran 92 tests in 1.804s
+Ran 92 tests in 1.824s
 
 OK
+
+Additional offline audit on the team's original archives:
+- Recalculated the 138-run comparison from saved traces. The resulting CSV and JSON match the repository artifacts byte for byte.
+- Matched the eight diagnostic trace hashes, ordered tool decisions and database outcomes to the original archive. No write was executed in that series.
+- Checked that the released verifier rejects an incorrect seed, an incorrect token total, an incorrect pair count and a duplicated diagnostic row.
+- Verified that all 58 local links in the central documentation resolve to tracked files or directories.
 
 Command: python -X utf8 -B scripts/verify_stage_four_results.py
 {
