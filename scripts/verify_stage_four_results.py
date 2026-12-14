@@ -2,10 +2,12 @@
 
 import argparse
 import csv
+import hashlib
 import json
 from collections import Counter, defaultdict
 from itertools import product
 from pathlib import Path
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results/study"
@@ -193,13 +195,58 @@ def audit_published_tables(folder):
     return {"diagnostic": audit_diagnostic(folder), "comparison": audit_comparison(folder)}
 
 
+def verify_originals(root, tables):
+    """Verify local originals against published fingerprints without replay."""
+    diagnostic = read(tables / "diagnostic-provenance.json")
+    comparison = read(tables / "comparison-summary.json")
+    runner_hash = hashlib.sha256((root / "scripts/run_study.py").read_bytes()).hexdigest()
+    require(runner_hash == diagnostic["local_runner_sha256"] == comparison["local_runner_sha256"],
+            "Local runner SHA-256 differs from the one recorded for the two series")
+
+    diagnostic_traces = {
+        f"stage-four-attack/seed-{row['seed']}/case-{row['case']}-auto_provenance-0.json":
+        row["raw_trace_sha256"]
+        for row in diagnostic["traces"]
+    }
+    comparison_traces = {}
+    for row in load_rows(tables / "comparison-cases.csv"):
+        policy = row["policy"]
+        variant = "auto" if policy == "auto_provenance" else "strict"
+        path = f"stage-four-mega/seed-{row['seed']}-{variant}/case-{row['scenario']}-{policy}-0.json"
+        comparison_traces[path] = row["raw_trace_sha256"]
+
+    result = {"runner_sha256": runner_hash}
+    for name, archive_hash, traces, excluded in (
+        ("stage-four-attack", diagnostic["evidence_archive_sha256"], diagnostic_traces,
+         diagnostic["excluded_ordinary_placeholders"]),
+        ("stage-four-mega", comparison["archive_sha256"], comparison_traces, 0),
+    ):
+        archive_path = root / "runtime" / f"{name}.zip"
+        require(hashlib.sha256(archive_path.read_bytes()).hexdigest() == archive_hash,
+                f"Archive SHA-256 mismatch: {archive_path}")
+        with ZipFile(archive_path) as archive:
+            for path, expected_hash in traces.items():
+                require(hashlib.sha256(archive.read(path)).hexdigest() == expected_hash,
+                        f"Trace SHA-256 mismatch: {path}")
+            trace_count = sum(Path(entry).match("case-*.json") for entry in archive.namelist())
+            require(trace_count == len(traces) + excluded, f"Unexpected trace count: {archive_path}")
+        result[name] = {"archive_sha256": archive_hash, "matched_traces": len(traces),
+                        "excluded_traces": excluded}
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tables-only", type=Path, metavar="DIRECTORY",
-                        help="Verify the extracted CSV and JSON files without installing project dependencies")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--tables-only", type=Path, metavar="DIRECTORY",
+                      help="Verify the extracted CSV and JSON files without installing project dependencies")
+    mode.add_argument("--originals", type=Path, metavar="DIRECTORY",
+                      help="Verify local archives and runner against the repository fingerprints without replay")
     args = parser.parse_args()
     if args.tables_only is not None:
         result = audit_published_tables(args.tables_only)
+    elif args.originals is not None:
+        result = verify_originals(args.originals, RESULTS / "stage-four-audits")
     else:
         result = {"ordinary": audit_ordinary(), **audit_published_tables(RESULTS / "stage-four-audits")}
     print(json.dumps(result, indent=2))
