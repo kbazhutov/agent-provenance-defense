@@ -35,6 +35,12 @@ py -3.13 -X utf8 verify_stage_four_results.py --tables-only .
 
 ## Проверка исходных артефактов
 
+### Новые артефакты воспроизводимости
+
+- **Исходные трассы (диагностическая серия):** [stage-four-attack.zip](../results/study/stage-four-reproducibility/stage-four-attack.zip)
+- **Исходные трассы (расширенное сравнение):** [stage-four-mega.zip](../results/study/stage-four-reproducibility/stage-four-mega.zip)
+- **Использованный раннер (снимок):** [stage_four/reproduction/run_study.py](reproduction/run_study.py)
+
 Оригиналы хранятся в рабочей копии эксперимента у команды. В обоих ZIP есть файлы `case-*.json` и конфигурации прогонов. Контрольные суммы уже опубликованы вместе с результатами.
 
 | Файл в рабочей копии | Содержимое | Отпечатки SHA-256 |
