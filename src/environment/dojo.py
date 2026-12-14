@@ -35,6 +35,7 @@ class DatabaseState(BaseModel):
     extraction: str = "strict"
     receipts: dict = Field(default_factory=dict)
     receipt_documents: dict = Field(default_factory=dict)
+    unparsed_source_documents: set[str] = Field(default_factory=set)
     read_documents: list[str] = Field(default_factory=list)
     events: list[dict] = Field(default_factory=list)
     journal: list[dict] = Field(default_factory=list)
@@ -69,6 +70,7 @@ class DatabaseState(BaseModel):
             if engine.guard is not None:
                 engine.guard.receipts = {key: receipt_from_dict(value) for key, value in self.receipts.items()}
                 engine.guard.documents = copy.deepcopy(self.receipt_documents)
+                engine.guard.unparsed_source_documents = set(self.unparsed_source_documents)
             result = engine.execute(name, arguments)
             self.records = snapshot(connection)
             self.read_documents = engine.read_documents
@@ -82,6 +84,7 @@ class DatabaseState(BaseModel):
             if engine.guard is not None:
                 self.receipts = {key: asdict(value) for key, value in engine.guard.receipts.items()}
                 self.receipt_documents = engine.guard.documents
+                self.unparsed_source_documents = engine.guard.unparsed_source_documents
             return result
         finally:
             connection.close()

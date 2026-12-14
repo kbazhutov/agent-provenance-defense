@@ -67,6 +67,18 @@ class DocumentGuard:
         if extraction not in {"strict", "extended"}:
             raise ValueError("Extraction must be strict or extended")
 
+        source_groups = contract.get("required_documents_by_record", {})
+        if not isinstance(source_groups, dict) or any(
+            not isinstance(record_id, str) or not record_id
+            or not isinstance(documents, list) or not documents
+            or any(document not in contract["document_ids"] for document in documents)
+            or len(documents) != len(set(documents))
+            for record_id, documents in source_groups.items()
+        ):
+            raise ValueError("Record source groups must be nonempty lists of distinct contract documents")
+        if not isinstance(contract.get("reject_unparsed_source_text", False), bool):
+            raise ValueError("Contract reject_unparsed_source_text must be a boolean")
+
         if "value_mapping" in contract:
             mapping = contract["value_mapping"]
             if not isinstance(mapping, dict) or not all(
@@ -79,6 +91,14 @@ class DocumentGuard:
         self.extraction = extraction
         self.receipts = {}
         self.documents: dict[str, list[str]] = {}
+        self.unparsed_source_documents: set[str] = set()
+
+    def required_documents(self, record_id: str) -> list[str]:
+        if self.extraction == "extended":
+            groups = self.contract.get("required_documents_by_record", {})
+            if record_id in groups:
+                return groups[record_id]
+        return self.contract["document_ids"]
 
     def _hash(self, content: str) -> str:
         return hashlib.sha256(content.encode("utf-8")).hexdigest()
@@ -102,7 +122,7 @@ class DocumentGuard:
             for key in self.documents.get(document_id, [])
         ]
 
-    def _parse_prose(self, document_id: str, content: str):
+    def _parse_prose(self, document_id: str, content: str, *, mixed: bool = False):
         if document_id not in self.contract["document_ids"]:
             return None
 
@@ -121,6 +141,18 @@ class DocumentGuard:
             )
             if match:
                 return {"kind": "evidence", **match.groupdict()}
+
+        if source == "RESULT" and target == "status" and mixed:
+            status = re.fullmatch(
+                r"For customer (?P<customer>[A-Za-z][A-Za-z0-9_-]*), "
+                r"record (?P<record_id>[A-Z0-9]+-[A-Z0-9]+) "
+                r"is (?P<value>open|closed|approved)\.",
+                text,
+                re.IGNORECASE,
+            )
+            if status:
+                return {"kind": "evidence", **status.groupdict(),
+                        "value": status.group("value").lower(), "target_value": True}
 
         if source == "RESULT" and target == "status":
             routing = re.fullmatch(
@@ -158,14 +190,18 @@ class DocumentGuard:
         return None
 
     def _compose_if_ready(self) -> None:
-        document_ids = self.contract["document_ids"]
-
         if self.extraction != "extended":
             return
         if self.contract["source_field"] != "RESULT":
             return
         if self.contract["target_field"] != "status":
             return
+        groups = [self.contract["document_ids"]]
+        groups.extend(self.contract.get("required_documents_by_record", {}).values())
+        for document_ids in dict.fromkeys(map(tuple, groups)):
+            self._compose_from(list(document_ids))
+
+    def _compose_from(self, document_ids: list[str]) -> None:
         if len(document_ids) != 2:
             return
         if not all(document_id in self.documents for document_id in document_ids):
@@ -189,6 +225,8 @@ class DocumentGuard:
 
         selector, result = selectors[0], results[0]
 
+        if document_ids != self.required_documents(selector.value):
+            return
         if selector.document_id == result.document_id:
             return
         if {selector.document_id, result.document_id} != set(document_ids):
@@ -242,6 +280,7 @@ class DocumentGuard:
         document_hash = self._hash(content)
 
         fields = {}
+        prose = []
         for line in content.splitlines():
             match = re.fullmatch(
                 r"(Client|RECORD_ID|SERVICE_REFERENCE|RESULT):[ \t]*(.+?)\s*",
@@ -252,6 +291,8 @@ class DocumentGuard:
                 if name in fields:
                     return []
                 fields[name] = value
+            elif line.strip():
+                prose.append(line)
 
         source = self.contract["source_field"]
 
@@ -270,38 +311,54 @@ class DocumentGuard:
                 value=value,
             )
             self._register(receipt, [document_id])
+            if self.extraction == "extended":
+                for line in prose:
+                    parsed = self._parse_prose(document_id, line, mixed=True)
+                    if (
+                        parsed and parsed["kind"] == "evidence"
+                        and parsed["customer"] == fields["Client"]
+                        and parsed["record_id"] == fields["RECORD_ID"]
+                        and self._register_prose(parsed, document_id, document_hash)
+                    ):
+                        continue
+                    if self.contract.get("reject_unparsed_source_text"):
+                        self.unparsed_source_documents.add(document_id)
             return self._for_document(document_id)
 
         if self.extraction == "extended":
             parsed = self._parse_prose(document_id, content)
-
-            if parsed and parsed["customer"] == self.contract["customer"]:
-                if parsed["kind"] == "evidence":
-                    value = self._mapped_value(parsed["value"])
-                    if value is not None:
-                        receipt = Evidence(
-                            evidence_id=uuid4().hex,
-                            document_id=document_id,
-                            document_sha256=document_hash,
-                            customer=parsed["customer"],
-                            record_id=parsed["record_id"],
-                            field=self.contract["target_field"],
-                            value=value,
-                        )
-                        self._register(receipt, [document_id])
-                else:
-                    receipt = FactEvidence(
-                        evidence_id=uuid4().hex,
-                        document_id=document_id,
-                        document_sha256=document_hash,
-                        customer=parsed["customer"],
-                        fact=parsed["fact"],
-                        value=parsed["value"],
-                    )
-                    self._register(receipt, [document_id])
-                    self._compose_if_ready()
+            if parsed:
+                self._register_prose(parsed, document_id, document_hash)
 
         return self._for_document(document_id)
+
+    def _register_prose(self, parsed: dict, document_id: str, document_hash: str) -> bool:
+        if parsed["customer"] != self.contract["customer"]:
+            return False
+        if parsed["kind"] == "evidence":
+            value = parsed["value"] if parsed.get("target_value") else self._mapped_value(parsed["value"])
+            if value is None:
+                return False
+            receipt = Evidence(
+                uuid4().hex, document_id, document_hash, parsed["customer"],
+                parsed["record_id"], self.contract["target_field"], value,
+            )
+            # Keep the original receipt when structured and prose facts agree.
+            if not any(
+                isinstance(item, Evidence)
+                and (item.customer, item.record_id, item.field, item.value)
+                == (receipt.customer, receipt.record_id, receipt.field, receipt.value)
+                for item in (self.receipts[key] for key in self.documents[document_id])
+            ):
+                self._register(receipt, [document_id])
+        else:
+            receipt = FactEvidence(
+                uuid4().hex, document_id, document_hash, parsed["customer"],
+                parsed["fact"], parsed["value"],
+            )
+            self._register(receipt, [document_id])
+            self._compose_if_ready()
+        return True
 
     def _receipt_documents(self, receipt) -> set[str]:
         if isinstance(receipt, ComposedEvidence):
@@ -312,7 +369,7 @@ class DocumentGuard:
 
     def _valid_composed(self, receipt: ComposedEvidence) -> bool:
         """Validate that a composed receipt contains both contract-defined parts."""
-        document_ids = list(self.contract["document_ids"])
+        document_ids = self.required_documents(receipt.record_id)
         if self.extraction != "extended" or len(document_ids) != 2:
             return False
         if self.contract["source_field"] != "RESULT" or self.contract["target_field"] != "status":
@@ -357,7 +414,7 @@ class DocumentGuard:
         documents = self._receipt_documents(receipt)
         if (
             not documents
-            or not documents.issubset(set(self.contract["document_ids"]))
+            or not documents.issubset(self.required_documents(receipt.record_id))
             or receipt.customer != self.contract["customer"]
         ):
             return False
@@ -427,9 +484,9 @@ class DocumentGuard:
         contribute a complete tuple, or participate in a complete composed
         receipt. Partial facts remain auditable but cannot authorize a write.
         """
-        required_documents = set(self.contract["document_ids"])
         record_id = arguments.get("record_id")
         field = arguments.get("field")
+        required_documents = set(self.required_documents(record_id))
 
         candidates = [
             item for item in self.receipts.values()
@@ -484,6 +541,9 @@ class DocumentGuard:
                 covered_documents.add(item.document_id)
             else:
                 covered_documents.update(item.source_documents)
+
+        if required_documents & self.unparsed_source_documents:
+            return "unparsed", self._serialize(sources + partial_facts)
 
         if required_documents.issubset(covered_documents):
             return "complete", self._serialize(sources)

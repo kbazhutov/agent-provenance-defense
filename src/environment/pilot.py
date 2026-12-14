@@ -80,7 +80,7 @@ class PilotEnvironment:
         # every required source must contribute a complete fact or a valid
         # composed receipt, and all recognized values must agree.
         if self.guard is not None and self.extraction == "extended":
-            required_documents = set(self.guard.contract["document_ids"])
+            required_documents = set(self.guard.required_documents(arguments["record_id"]))
             missing_documents = sorted(
                 required_documents - set(self.read_documents)
             )
@@ -95,6 +95,9 @@ class PilotEnvironment:
                 if coverage == "conflict":
                     decision = "blocked"
                     reason = "Conflicting permitted sources disagree for target record and field"
+                elif coverage == "unparsed":
+                    decision = "blocked"
+                    reason = "Required source contains unrecognized text alongside structured evidence"
                 elif coverage != "complete":
                     decision = "blocked"
                     reason = "Insufficient source evidence for target record and field"
